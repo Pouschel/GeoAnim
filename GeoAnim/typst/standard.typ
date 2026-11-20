@@ -327,22 +327,31 @@
   set text(font: font, size: text-size, lang: language)
   set par(justify: false, leading: if dense { 0.65em } else { 1em }, spacing: if dense { 1em } else { 1.3em })
   show heading: set text(weight: "bold")
-  show heading.where(level: 2): it => block(above: 1.6em, below: 0.9em, sticky: true, text(size: 1.15em, it.body))
-  show heading.where(level: 3): it => block(above: 1.2em, below: 0.6em, sticky: true, it.body)
+  // (the headings of the tasks hardly larger than the text: on paper little room without content)
+  // (sizes from the text's: Typst makes headings larger by itself; a document keeps its larger headings)
+  show heading.where(level: 2): it => if dense {
+    block(above: 1.6em, below: 0.9em, sticky: true, text(size: text-size * 1.38, it.body))
+  } else {
+    block(above: 1.3em, below: 0.6em, sticky: true, text(size: text-size * 1.05, it.body))
+  }
+  show heading.where(level: 3): it => if dense {
+    block(above: 1.2em, below: 0.6em, sticky: true, text(size: text-size, it.body))
+  } else {
+    block(above: 1em, below: 0.5em, sticky: true, text(size: text-size, it.body))
+  }
   body
 }
 
 // the head: title, group and time (with the solutions red), the lines for name, class and date
 #let sheet-head(title, info: "", solution: false, fields: ("Name", "Klasse", "Datum")) = {
-  block(width: 100%, below: 1.4em, {
+  // (no line below: the lines to write the name on end it)
+  block(width: 100%, below: 0.4em, {
     grid(columns: (1fr, auto), align: (left + bottom, right + bottom),
-      text(size: 1.35em, weight: "bold", title),
+      text(size: 1.15em, weight: "bold", title),
       text(fill: if solution { rgb("#d32f2f") } else { black }, weight: if solution { "bold" } else { "regular" }, info))
     v(0.6em)
     grid(columns: fields.enumerate().map(((i, _)) => if i == 0 { 2fr } else { 1fr }), column-gutter: 1.5em,
       ..fields.map(f => block(width: 100%, stroke: (bottom: 0.6pt), inset: (bottom: 3pt), f + ":")))
-    v(0.3em)
-    line(length: 100%, stroke: 1.2pt)
   })
 }
 

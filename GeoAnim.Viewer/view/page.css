@@ -462,10 +462,9 @@ a.keyword:hover {
 
 /* ------------------------------------------------------------------ tests and worksheets ("type: test" / "worksheet") */
 
+/* (no line below the head: the lines to write the name on end it; room for the tasks) */
 .sheet-head {
-  margin: 0 0 1.2em;
-  padding-bottom: 0.6em;
-  border-bottom: 1.5px solid #222;
+  margin: 0 0 0.6em;
 }
 
 .sheet-title {
@@ -474,7 +473,7 @@ a.keyword:hover {
   justify-content: space-between;
   align-items: baseline;
   gap: 0.2em 1em;
-  font-size: 1.35em;
+  font-size: 1.15em;
   font-weight: 700;
   line-height: 1.25;
 }
@@ -487,6 +486,21 @@ a.keyword:hover {
 .sheet-solution {
   color: #d32f2f;
   font-weight: 700;
+}
+
+/* the headings of the tasks: bold, hardly larger than the text (on paper: little room without content) */
+.sheet:not(.document) h2 {
+  margin: 1.1em 0 0.4em;
+  font-size: 1.05em;
+}
+
+.sheet:not(.document) h3 {
+  margin: 0.9em 0 0.3em;
+  font-size: 1em;
+}
+
+.sheet:not(.document) .sheet-head + h2 {
+  margin-top: 0.6em;
 }
 
 /* name, class, date: a line to write on after each */
