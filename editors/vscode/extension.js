@@ -70,7 +70,8 @@ const buildsAt = folder => {
 }
 
 // the geoanim to run: the setting geoanim.path (a program, or the folder of the GeoAnim repository), else the newest
-// build in the workspace or above it (or above the file), also in a GeoAnim repository beside them, else geoanim on PATH
+// build in the workspace or above it (or above the file), also in a GeoAnim repository beside them, else in the
+// repository of the extension itself, else geoanim on PATH
 function findProgram () {
   watchedBuilds = []
   const folders = (vscode.workspace.workspaceFolders || []).map(f => f.uri.fsPath)
@@ -105,6 +106,16 @@ function findProgram () {
         break
       }
     }
+  }
+  // the repository the extension itself is in (linked with mklink /J from editors\vscode): its builds
+  try {
+    const builds = buildsIn(path.resolve(fs.realpathSync(__dirname), '..', '..'))
+    if (builds.length > 0) {
+      watchedBuilds = builds
+      return builds[0]
+    }
+  } catch (error) {
+    // (no such folder)
   }
   return 'geoanim'
 }
@@ -1690,6 +1701,89 @@ function indentUnit (editor) {
   return insertSpaces === false ? '\t' : ' '.repeat(typeof tabSize === 'number' ? tabSize : 2)
 }
 
+// ------------------------------------------------------------------ formatting Geo-Markdown (Ctrl+K I, B, C)
+
+// the selection (or else the word at the cursor) in a pair of marks, or out of it again when it is in one: *kursiv*,
+// **fett**, `code`; without a word an empty pair, the cursor between
+async function toggleMarks (mark) {
+  const editor = vscode.window.activeTextEditor
+  if (!editor) {
+    return
+  }
+  const document = editor.document
+  const selections = []
+  await editor.edit(builder => {
+    for (const selection of editor.selections) {
+      let range = selection
+      if (range.isEmpty) {
+        range = document.getWordRangeAtPosition(range.start, /[\p{L}\p{N}_\-']+/u) || range
+      }
+      const line = document.lineAt(range.start.line).text
+      const text = document.getText(range)
+      const before = line.slice(Math.max(0, range.start.character - mark.length), range.start.character)
+      const after = range.end.line === range.start.line ? line.slice(range.end.character, range.end.character + mark.length) : ''
+      // (for * not the * of a **: "**fett**" is not italic)
+      const single = (left, right) => mark !== '*' || (left !== '*' && right !== '*')
+      if (text.length >= 2 * mark.length && text.startsWith(mark) && text.endsWith(mark) &&
+          single(text.charAt(mark.length), text.charAt(text.length - mark.length - 1))) {
+        // the marks selected with it: away
+        builder.replace(range, text.slice(mark.length, text.length - mark.length))
+        selections.push([range.start, range.start.translate(0, text.length - 2 * mark.length)])
+      } else if (before === mark && after === mark &&
+          single(line.charAt(range.start.character - mark.length - 1), line.charAt(range.end.character + mark.length))) {
+        // the marks around it: away
+        builder.delete(new vscode.Range(range.end, range.end.translate(0, mark.length)))
+        builder.delete(new vscode.Range(range.start.translate(0, -mark.length), range.start))
+        selections.push([range.start.translate(0, -mark.length), range.end.translate(0, range.isSingleLine ? -mark.length : 0)])
+      } else {
+        builder.insert(range.end, mark)
+        builder.insert(range.start, mark)
+        const start = range.start.translate(0, mark.length)
+        selections.push([start, range.isSingleLine ? range.end.translate(0, mark.length) : range.end])
+      }
+    }
+  })
+  editor.selections = selections.map(([start, end]) => new vscode.Selection(start, end))
+}
+
+// code: in a line `code` (as Ctrl+K I); whole lines (several, or an empty line) a block with ``` and the language
+// (setting geoanim.codeLanguage, "eleu"); the lines of a block (with its fences) out of it again
+async function toggleCode () {
+  const editor = vscode.window.activeTextEditor
+  if (!editor) {
+    return
+  }
+  const document = editor.document
+  const selection = editor.selection
+  const first = selection.start.line
+  const last = selection.end.line > first && selection.end.character === 0 ? selection.end.line - 1 : selection.end.line
+  const fence = line => /^\s*```/.test(document.lineAt(line).text)
+  if (first < last && fence(first) && fence(last)) {
+    const inner = []
+    for (let i = first + 1; i < last; i++) {
+      inner.push(document.lineAt(i).text)
+    }
+    await editor.edit(builder => builder.replace(new vscode.Range(first, 0, last, document.lineAt(last).text.length), inner.join('\n')))
+    return
+  }
+  const emptyLine = selection.isEmpty && document.lineAt(first).isEmptyOrWhitespace
+  if (first === last && !emptyLine) {
+    await toggleMarks('`')
+    return
+  }
+  const language = vscode.workspace.getConfiguration('geoanim').get('codeLanguage', 'eleu')
+  const lines = []
+  for (let i = first; i <= last; i++) {
+    lines.push(document.lineAt(i).text)
+  }
+  const indent = /^\s*/.exec(lines[0])[0]
+  const text = indent + '```' + language + '\n' + lines.join('\n') + '\n' + indent + '```'
+  await editor.edit(builder => builder.replace(new vscode.Range(first, 0, last, document.lineAt(last).text.length), text))
+  // the cursor in the block (an empty one: in its line; else after its last line)
+  const end = emptyLine ? new vscode.Position(first + 1, lines[0].length) : new vscode.Position(last + 1, lines[lines.length - 1].length)
+  editor.selection = new vscode.Selection(end, end)
+}
+
 // the lines first … last indented one step more between "together" and "end" (with the first line's indentation)
 async function surroundTogether (uri, first, last) {
   const editor = vscode.window.activeTextEditor
@@ -1885,6 +1979,9 @@ function activate (context) {
   context.subscriptions.push(output, diagnostics,
     vscode.commands.registerCommand('geoanim.preview', openPreview),
     vscode.commands.registerCommand('geoanim.restart', restart),
+    vscode.commands.registerCommand('geoanim.italic', () => toggleMarks('*')),
+    vscode.commands.registerCommand('geoanim.bold', () => toggleMarks('**')),
+    vscode.commands.registerCommand('geoanim.code', toggleCode),
     vscode.commands.registerCommand('geoanim.surroundTogether', surroundTogether),
     vscode.commands.registerCommand('geoanim.surroundStatement', surroundStatement),
     vscode.languages.registerDocumentSymbolProvider('geo', { provideDocumentSymbols }, { label: 'GeoAnim' }),

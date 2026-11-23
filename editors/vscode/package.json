@@ -83,6 +83,21 @@
         "command": "geoanim.restart",
         "title": "Neu starten",
         "category": "GeoAnim"
+      },
+      {
+        "command": "geoanim.italic",
+        "title": "Kursiv (*…*)",
+        "category": "GeoAnim"
+      },
+      {
+        "command": "geoanim.bold",
+        "title": "Fett (**…**)",
+        "category": "GeoAnim"
+      },
+      {
+        "command": "geoanim.code",
+        "title": "Code (`…` oder ```-Block)",
+        "category": "GeoAnim"
       }
     ],
     "menus": {
@@ -105,6 +120,21 @@
         "command": "geoanim.preview",
         "key": "ctrl+k v",
         "when": "editorLangId == geo || editorLangId == geomd"
+      },
+      {
+        "command": "geoanim.italic",
+        "key": "ctrl+k i",
+        "when": "editorTextFocus && editorLangId == geomd"
+      },
+      {
+        "command": "geoanim.bold",
+        "key": "ctrl+k b",
+        "when": "editorTextFocus && editorLangId == geomd"
+      },
+      {
+        "command": "geoanim.code",
+        "key": "ctrl+k c",
+        "when": "editorTextFocus && editorLangId == geomd"
       }
     ],
     "configuration": {
@@ -114,6 +144,11 @@
           "type": "string",
           "default": "",
           "markdownDescription": "Pfad zu `geoanim.exe` (oder `geoanim.dll`) oder zum Ordner des GeoAnim-Repositorys (dann gilt der neuere Build darin). Leer: der neuere Build `GeoAnim/bin/Debug|Release/net10.0` im Arbeitsbereich oder in einem Ordner darüber, auch in einem Ordner `GeoAnim` daneben, sonst `geoanim` aus dem Suchpfad. `${workspaceFolder}` ist erlaubt."
+        },
+        "geoanim.codeLanguage": {
+          "type": "string",
+          "default": "eleu",
+          "markdownDescription": "Die Sprache eines Codeblocks, den `Strg+K C` um ganze Zeilen setzt (```` ```eleu ````); leer: ohne Sprache."
         }
       }
     }

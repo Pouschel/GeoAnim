@@ -17,9 +17,23 @@ mklink /J "%USERPROFILE%\.vscode\extensions\geoanim-geo" "%CD%\editors\vscode"
 (Eine Verknüpfung, damit Änderungen an der Erweiterung ohne Kopieren wirken.) Danach VS Code neu starten – nach einer
 Änderung an der Erweiterung ebenso (oder „Developer: Reload Window“).
 
+Gestartet wird der neuere Build (`GeoAnim\bin\Debug|Release\net10.0`) im Arbeitsbereich oder darüber, sonst der im
+Repository der Erweiterung selbst; die Einstellung `geoanim.path` braucht es nur für einen anderen Ort.
+
 **Symbole im Explorer:** Skripte (`.geo`) zeigen den rechten Winkel des Buch-Icons (für dunkle Themes heller),
 Buchseiten (`.geo.md`) das Markdown-Zeichen. Das sind Sprach-Symbole: Sie erscheinen, wo das eingestellte
 Datei-Symbol-Design (etwa Seti, die Voreinstellung) für die Sprache kein eigenes hat.
+
+## Formatieren in Geo-Markdown
+
+| Kürzel | Wirkung |
+|---|---|
+| Strg+K I | *kursiv*: die Markierung (ohne: das Wort am Cursor) in `*…*`, nochmal: wieder heraus |
+| Strg+K B | **fett**: ebenso mit `**…**` |
+| Strg+K C | Code: in einer Zeile `` `…` ``; ganze Zeilen (mehrere markiert, oder auf einer leeren Zeile) ein Block mit ```` ```eleu ````, nochmal (die Zeilen samt ```` ``` ```` markiert): wieder heraus |
+
+Die Sprache des Blocks steht in der Einstellung `geoanim.codeLanguage` (leer: ohne). Die Kürzel gelten nur in `.geo.md`;
+ändern lassen sie sich unter „Tastenkombinationen“ (Suche: GeoAnim).
 
 ## Vorschau und Fehler
 
