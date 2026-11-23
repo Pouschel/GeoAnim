@@ -498,6 +498,7 @@ Nenne einen Marsmond: [[Phobos]]
 | `\page` | neue Seite (am Bildschirm eine gestrichelte Linie) | ebenso |
 | `\points` | „___ / 22 Punkte   Note: ___“ und der Notenspiegel: ab wie vielen Punkten welche Note (1 ab 96 %, 2 ab 80 %, 3 ab 60 %, 4 ab 40 %, 5 ab 20 % der Summe, aufgerundet; ohne Zusatzaufgaben) | ebenso |
 | `\points +` | ebenso mit Plusnoten (1+ ab 97 %, 1 ab 94 %, 2+ ab 90 %, 2 ab 80 %, 3+ ab 75 %, 3 ab 60 %, 4 ab 40 %, 5 ab 20 %) | ebenso |
+| `\points 17`, `\points 17 +` | ebenso mit der angegebenen Summe statt der Summe der Aufgaben – für Seiten ohne Aufgaben mit Punkten, etwa die Beschreibung einer bewerteten Hausaufgabe (`type: document`) | ebenso |
 
 Das Schülerblatt enthält keine Lösung, auch nicht versteckt. Die Vorschau in VS Code zeigt zuerst die Lösung der
 ersten Gruppe (oben rechts umschaltbar: Gruppe, Lösung/Schüler); ihr Knopf **Export** (oben rechts) speichert die Datei und schreibt Blätter und Lösung als HTML und PDF neben

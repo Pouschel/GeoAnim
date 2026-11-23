@@ -58,4 +58,17 @@ public sealed class DocumentTests
         Assert.Contains("<div class=\"page-break\"></div>", page.Html);
         Assert.Single(page.Errors);
     }
+
+    [Fact]
+    public void PointsGivenInADocument()
+    {
+        MarkdownPage page = MarkdownPage.Parse("---\ntype: document\n---\n\nAufgabe\n\n\\points 17\n\n\\points 20 +\n\n\\points\n\n\\points x\n");
+        Assert.Contains(" / 17 Punkte", page.Html);
+        // the grades from 17: 2 from 80 % (13,6 → 14)
+        Assert.Contains("<td>14</td>", page.Html);
+        Assert.Contains(" / 20 Punkte", page.Html);
+        Assert.Contains("<td>1+</td>", page.Html);
+        // "\points" without tasks and "\points x": problems
+        Assert.Equal(2, page.Errors.Count);
+    }
 }

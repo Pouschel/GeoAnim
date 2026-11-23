@@ -307,7 +307,7 @@ public sealed partial class MarkdownPage
     private static partial Regex TaskPoints();
 
     // a paragraph that is one command: "\page", "\space 3cm", "\points"
-    [GeneratedRegex(@"^\\(page|points|space)(?:\s+(\S+))?\s*$")]
+    [GeneratedRegex(@"^\\(page|points|space)(?:\s+(\S+))?(?:\s+(\S+))?\s*$")]
     private static partial Regex SheetCommand();
 
     // a paragraph that is one command on any page: "\toc" (or "\toc 2-3"), "\clear"
@@ -443,25 +443,39 @@ public sealed partial class MarkdownPage
             {
                 continue;
             }
+            // "\points", "\points +", "\points 17", "\points 17 +": the sum of the tasks or the one given (a sheet without
+            // tasks: the points of a homework)
+            string[] arguments = [.. command.Groups.Values.Skip(2).Where(g => g.Success).Select(g => g.Value)];
+            double? given = arguments.Length > 0 && double.TryParse(arguments[0].Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double sum) && sum > 0 ? sum : null;
+            string[] rest = given != null ? arguments[1..] : arguments;
+            bool plus = rest is ["+"];
             string? html = command.Groups[1].Value switch
             {
-                "page" => "<div class=\"page-break\"></div>",
-                "points" when tasks != null && (!command.Groups[2].Success || command.Groups[2].Value == "+") => GradeTable(tasks, plus: command.Groups[2].Success),
+                "page" when arguments.Length == 0 => "<div class=\"page-break\"></div>",
+                "page" => null,
+                "points" when rest.Length > 1 || (rest.Length == 1 && !plus) => null,
+                "points" when given != null => GradeTable(given.Value, plus),
+                "points" when tasks != null => GradeTable(tasks.Where(t => t.Number != null).Sum(t => t.Points), plus),
                 "points" => "",
-                _ when command.Groups[2].Success && BlankWidth().Match(command.Groups[2].Value) is { Success: true } length =>
+                _ when arguments.Length == 1 && BlankWidth().Match(command.Groups[2].Value) is { Success: true } length =>
                     $"<div class=\"space\" style=\"height: {length.Groups[1].Value.Replace(',', '.')}{(length.Groups[2].Success ? length.Groups[2].Value : "em")}\"></div>",
                 _ => null,
             };
             if (html == null)
             {
                 (int line, int column) = locate(paragraph.Span.Start);
-                errors.Add(new MarkdownProblem(line, column, "\\space needs a height: \\space 3cm (or em, mm)."));
+                errors.Add(new MarkdownProblem(line, column, command.Groups[1].Value switch
+                {
+                    "page" => "\\page stands alone.",
+                    "points" => "\\points, \\points + (grades with plus), \\points 17 (the points given), \\points 17 +.",
+                    _ => "\\space needs a height: \\space 3cm (or em, mm).",
+                }));
                 continue;
             }
             if (html.Length == 0)
             {
                 (int line, int column) = locate(paragraph.Span.Start);
-                errors.Add(new MarkdownProblem(line, column, "\\points needs tasks with points: only in a test or worksheet."));
+                errors.Add(new MarkdownProblem(line, column, "\\points needs tasks with points (a test or worksheet) or the points: \\points 17."));
                 continue;
             }
             ContainerBlock parent = paragraph.Parent!;
@@ -678,9 +692,8 @@ public sealed partial class MarkdownPage
 
     // the line for the points and the grade, and the grades with the points they need (of the sum without the extra
     // tasks, rounded up)
-    private static string GradeTable(List<TestTask> tasks, bool plus)
+    private static string GradeTable(double total, bool plus)
     {
-        double total = tasks.Where(t => t.Number != null).Sum(t => t.Points);
         var html = new StringBuilder("<p class=\"grade-line\"><span class=\"grade-blank\"></span> / ").Append(Points(total))
             .Append(" Punkte<span class=\"grade-gap\"></span>Note: <span class=\"grade-blank\"></span></p>\n");
         html.Append("<table class=\"points-table\"><tbody><tr><th>Note</th>");
