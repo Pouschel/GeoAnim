@@ -10,7 +10,7 @@ internal static partial class Program
     /// geoanim sheet &lt;file.geo.md&gt; [-o &lt;folder&gt;] [-pdf]: a test or worksheet ("type: test" or "type: worksheet" in
     /// its head) as its sheets – for every group the students' (name-A.html, without the solutions) and one file with the
     /// solutions of all groups (name-Lsg.html); with -pdf also as PDF (name-A.pdf …, name-Lsg.pdf) through a Typst project
-    /// (name-typst). Default folder: the file's. Questions for ILIAS ("type: ilias"): for every group its pool to import
+    /// (name-typst, removed again when all PDFs are made). Default folder: the file's. Questions for ILIAS ("type: ilias"): for every group its pool to import
     /// (name-U__qti_1.zip) and an HTML file to check it (name-U.html).
     /// </summary>
     internal static int Sheet(List<string> arguments)
@@ -78,7 +78,23 @@ internal static partial class Program
                 return 1;
             }
         }
+        RemoveProject(project);
         return 0;
+    }
+
+    // the Typst project of a sheet is only the way to its PDFs: away when they are all made (after an error it stays,
+    // to look into it or to compile it by hand)
+    private static void RemoveProject(string project)
+    {
+        try
+        {
+            Directory.Delete(project, recursive: true);
+            Console.WriteLine("Removed the Typst project " + project);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            Console.Error.WriteLine($"Warning: the Typst project {project} could not be removed: {error.Message}");
+        }
     }
 
     /// <summary>A document ("type: document"): name.html (for screens and boards) and with -pdf name.pdf.</summary>
@@ -100,7 +116,12 @@ internal static partial class Program
         string project = Path.Combine(folder, stem + "-typst");
         List<string> mains = new TypstWriter(Path.GetDirectoryName(file)!).WriteSheets(file, text, head, project, stem, progress);
         progress.Finish($"Wrote {stem}.html to {folder}; the Typst project: {project}");
-        return page.Errors.Count > 0 ? 1 : CompilePdf(project, Path.Combine(folder, stem + ".pdf"), mains[0]);
+        if (page.Errors.Count > 0 || CompilePdf(project, Path.Combine(folder, stem + ".pdf"), mains[0]) != 0)
+        {
+            return 1;
+        }
+        RemoveProject(project);
+        return 0;
     }
 
     private sealed partial class TypstWriter
