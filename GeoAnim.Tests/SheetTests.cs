@@ -84,7 +84,7 @@ public sealed class SheetTests : IDisposable
         Assert.True(File.Exists(Path.Combine(folder, "lek-A.html")));
         Assert.True(File.Exists(Path.Combine(folder, "lek-B.html")));
         Assert.DoesNotContain("Phobos", File.ReadAllText(Path.Combine(folder, "lek-B.html")));
-        string all = System.Net.WebUtility.HtmlDecode(File.ReadAllText(Path.Combine(folder, "lek-Lsg.html")));
+        string all = System.Net.WebUtility.HtmlDecode(File.ReadAllText(Path.Combine(folder, "lek-A-B-Lsg.html")));
         Assert.True(all.IndexOf("Lösung · Gruppe A", StringComparison.Ordinal) < all.IndexOf("Lösung · Gruppe B", StringComparison.Ordinal));
 
         // the Typst project: a main file per group and one for the solutions
@@ -92,7 +92,7 @@ public sealed class SheetTests : IDisposable
         Program.Sheet([file, "-pdf"]);
         string project = Path.Combine(folder, "lek-typst");
         Assert.Contains("#show: sheet", File.ReadAllText(Path.Combine(project, "lek-A.typ")));
-        string solutionsMain = File.ReadAllText(Path.Combine(project, "lek-Lsg.typ"));
+        string solutionsMain = File.ReadAllText(Path.Combine(project, "lek-A-B-Lsg.typ"));
         Assert.Contains("#include \"pages/lek-A-Lsg.typ\"", solutionsMain);
         Assert.Contains("#include \"pages/lek-B-Lsg.typ\"", solutionsMain);
         string page = File.ReadAllText(Path.Combine(project, "pages", "lek-A.typ"));

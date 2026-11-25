@@ -178,7 +178,7 @@ internal static partial class Program
                     }
                 }
             }
-            File.WriteAllText(Path.Combine(folder, stem + "-Lsg.html"), SheetDocument(head, solutions), new UTF8Encoding(false));
+            File.WriteAllText(Path.Combine(folder, head.SolutionStem(stem) + ".html"), SheetDocument(head, solutions), new UTF8Encoding(false));
             return errors;
         }
 

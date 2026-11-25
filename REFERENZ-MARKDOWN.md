@@ -506,9 +506,9 @@ sie. Die Schrift ist 12 pt mit weitem Zeilenabstand, die Linien sind so breit, w
 Zeichen der Antwort und 3em dazu, mindestens 5em).
 
 **Ausgabe:** `geoanim sheet lek.geo.md [-o Ordner] [-pdf]` schreibt neben die Datei je Gruppe ein Schülerblatt
-(`lek-A.html` …, ohne Gruppen `lek.html`) und eine Datei mit den Lösungen aller Gruppen nacheinander (`lek-Lsg.html`). Das HTML füllt die
+(`lek-A.html` …, ohne Gruppen `lek.html`) und eine Datei mit den Lösungen aller Gruppen nacheinander (`lek-A-B-Lsg.html`: die Gruppen im Namen, damit ein neuer Export mit anderen Gruppen die alten Lösungen nicht überschreibt; ohne Gruppen `lek-Lsg.html`). Das HTML füllt die
 ganze Breite des Fensters und wächst mit ihm – für die Tafel; gedruckt wird es A4. Mit `-pdf` dazu `lek-A.pdf` … und
-`lek-Lsg.pdf` über ein Typst-Projekt (`lek-typst`, Vorlage `sheet` in `standard.typ`; eine `style.typ` neben der Datei
+`lek-A-B-Lsg.pdf` über ein Typst-Projekt (`lek-typst`, Vorlage `sheet` in `standard.typ`; eine `style.typ` neben der Datei
 ändert das Aussehen). Sind alle PDFs gemacht, wird `lek-typst` wieder gelöscht; nach einem Fehler bleibt es stehen (zum
 Nachsehen oder für `typst compile --font-path fonts lek-A.typ` von Hand). Ebenso bei Dokumenten.
 

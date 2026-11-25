@@ -30,6 +30,12 @@ public sealed record DocumentHead(string Type)
     /// <summary>The groups ("A", "B", "C"); none: one sheet.</summary>
     public IReadOnlyList<string> Groups { get; init; } = [];
 
+    /// <summary>
+    /// The name of the solutions of a sheet: with its groups ("lek-A-B-Lsg"), so that a test written again for other groups
+    /// does not overwrite the solutions of the first; without groups "lek-Lsg".
+    /// </summary>
+    public string SolutionStem(string stem) => stem + string.Concat(Groups.Select(g => "-" + g)) + "-Lsg";
+
     /// <summary>The start of the groups' chance (for later: numbers drawn by chance).</summary>
     public int? Seed { get; init; }
 

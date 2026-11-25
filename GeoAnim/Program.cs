@@ -56,8 +56,8 @@ internal static partial class Program
               Default: dir.html next to the folder.
           geoanim sheet <file.geo.md> [-o <folder>] [-pdf]
               A test or worksheet ("type: test" or "worksheet" in its head) as sheets: for every group the students'
-              (file-A.html, no solutions in it) and one with the solutions of all groups (file-Lsg.html); with -pdf also
-              as PDF (file-A.pdf …, file-Lsg.pdf) through a Typst project (file-typst). Default folder: the file's.
+              (file-A.html, no solutions in it) and one with the solutions of all groups (file-A-B-Lsg.html); with -pdf
+              also as PDF (file-A.pdf …, file-A-B-Lsg.pdf) through a Typst project (file-typst). Default folder: the file's.
               With "type: ilias": for every group the questions to import into ILIAS (file-U__qti_1.zip) and an
               HTML file to check them (file-U.html).
           geoanim daemon

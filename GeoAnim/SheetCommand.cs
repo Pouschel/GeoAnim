@@ -9,7 +9,7 @@ internal static partial class Program
     /// <summary>
     /// geoanim sheet &lt;file.geo.md&gt; [-o &lt;folder&gt;] [-pdf]: a test or worksheet ("type: test" or "type: worksheet" in
     /// its head) as its sheets – for every group the students' (name-A.html, without the solutions) and one file with the
-    /// solutions of all groups (name-Lsg.html); with -pdf also as PDF (name-A.pdf …, name-Lsg.pdf) through a Typst project
+    /// solutions of all groups (name-A-B-Lsg.html: with the groups); with -pdf also as PDF (name-A.pdf …, name-A-B-Lsg.pdf) through a Typst project
     /// (name-typst, removed again when all PDFs are made). Default folder: the file's. Questions for ILIAS ("type: ilias"): for every group its pool to import
     /// (name-U__qti_1.zip) and an HTML file to check it (name-U.html).
     /// </summary>
@@ -129,7 +129,7 @@ internal static partial class Program
         /// <summary>
         /// The Typst project of a test or worksheet: a page for every sheet (each group's for the students and with the
         /// solutions), and the main files: one per group (name-A.typ) and one with the solutions of all groups
-        /// (name-Lsg.typ). Returns the main files.
+        /// (name-A-B-Lsg.typ). Returns the main files.
         /// </summary>
         public List<string> WriteSheets(string file, string text, DocumentHead head, string output, string stem, Progress progress)
         {
@@ -160,7 +160,7 @@ internal static partial class Program
             }
             if (!head.IsDocument)
             {
-                mains[stem + "-Lsg.typ"] = Main(solutions, several: solutions.Count > 1);
+                mains[head.SolutionStem(stem) + ".typ"] = Main(solutions, several: solutions.Count > 1);
             }
             Directory.CreateDirectory(output);
             WriteFiles(output, pages, Path.GetDirectoryName(file)!);
