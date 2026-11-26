@@ -89,7 +89,8 @@ public sealed class SheetTests : IDisposable
 
         // the Typst project: a main file per group and one for the solutions
         // (the PDF itself only where Typst is installed)
-        Program.Sheet([file, "-pdf"]);
+        // (-keep: the project stays also where Typst made the PDFs)
+        Program.Sheet([file, "-pdf", "-keep"]);
         string project = Path.Combine(folder, "lek-typst");
         Assert.Contains("#show: sheet", File.ReadAllText(Path.Combine(project, "lek-A.typ")));
         string solutionsMain = File.ReadAllText(Path.Combine(project, "lek-A-B-Lsg.typ"));

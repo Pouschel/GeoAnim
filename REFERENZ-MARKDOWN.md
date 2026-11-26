@@ -509,7 +509,7 @@ Zeichen der Antwort und 3em dazu, mindestens 5em).
 (`lek-A.html` …, ohne Gruppen `lek.html`) und eine Datei mit den Lösungen aller Gruppen nacheinander (`lek-A-B-Lsg.html`: die Gruppen im Namen, damit ein neuer Export mit anderen Gruppen die alten Lösungen nicht überschreibt; ohne Gruppen `lek-Lsg.html`). Das HTML füllt die
 ganze Breite des Fensters und wächst mit ihm – für die Tafel; gedruckt wird es A4. Mit `-pdf` dazu `lek-A.pdf` … und
 `lek-A-B-Lsg.pdf` über ein Typst-Projekt (`lek-typst`, Vorlage `sheet` in `standard.typ`; eine `style.typ` neben der Datei
-ändert das Aussehen). Sind alle PDFs gemacht, wird `lek-typst` wieder gelöscht; nach einem Fehler bleibt es stehen (zum
+ändert das Aussehen). Sind alle PDFs gemacht, wird `lek-typst` wieder gelöscht (mit `-keep` bleibt es); nach einem Fehler bleibt es stehen (zum
 Nachsehen oder für `typst compile --font-path fonts lek-A.typ` von Hand). Ebenso bei Dokumenten.
 
 ### Gruppen und Zufall

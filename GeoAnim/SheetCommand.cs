@@ -7,17 +7,17 @@ namespace GeoAnim.Cli;
 internal static partial class Program
 {
     /// <summary>
-    /// geoanim sheet &lt;file.geo.md&gt; [-o &lt;folder&gt;] [-pdf]: a test or worksheet ("type: test" or "type: worksheet" in
+    /// geoanim sheet &lt;file.geo.md&gt; [-o &lt;folder&gt;] [-pdf [-keep]]: a test or worksheet ("type: test" or "type: worksheet" in
     /// its head) as its sheets – for every group the students' (name-A.html, without the solutions) and one file with the
     /// solutions of all groups (name-A-B-Lsg.html: with the groups); with -pdf also as PDF (name-A.pdf …, name-A-B-Lsg.pdf) through a Typst project
-    /// (name-typst, removed again when all PDFs are made). Default folder: the file's. Questions for ILIAS ("type: ilias"): for every group its pool to import
+    /// (name-typst, removed again when all PDFs are made; -keep: it stays). Default folder: the file's. Questions for ILIAS ("type: ilias"): for every group its pool to import
     /// (name-U__qti_1.zip) and an HTML file to check it (name-U.html).
     /// </summary>
     internal static int Sheet(List<string> arguments)
     {
         string file = Path.GetFullPath(arguments[0]);
         string? output = null;
-        bool pdf = false;
+        bool pdf = false, keep = false;
         for (int i = 1; i < arguments.Count; i++)
         {
             if (arguments[i] is "-o" or "--output" && i + 1 < arguments.Count)
@@ -27,6 +27,11 @@ internal static partial class Program
             else if (arguments[i] is "-pdf" or "--pdf")
             {
                 pdf = true;
+            }
+            else if (arguments[i] is "-keep" or "--keep")
+            {
+                // the Typst project stays after the PDFs (to look into it, to change style.typ)
+                keep = true;
             }
             else
             {
@@ -54,7 +59,7 @@ internal static partial class Program
         }
         if (head.IsDocument)
         {
-            return Document(file, text, head, folder, stem, pdf);
+            return Document(file, text, head, folder, stem, pdf, keep);
         }
         int groups = Math.Max(1, head.Groups.Count);
         var progress = new Progress(groups * 2 * (pdf ? 2 : 1));
@@ -78,7 +83,10 @@ internal static partial class Program
                 return 1;
             }
         }
-        RemoveProject(project);
+        if (!keep)
+        {
+            RemoveProject(project);
+        }
         return 0;
     }
 
@@ -98,7 +106,7 @@ internal static partial class Program
     }
 
     /// <summary>A document ("type: document"): name.html (for screens and boards) and with -pdf name.pdf.</summary>
-    private static int Document(string file, string text, DocumentHead head, string folder, string stem, bool pdf)
+    private static int Document(string file, string text, DocumentHead head, string folder, string stem, bool pdf, bool keep)
     {
         var progress = new Progress(pdf ? 2 : 1);
         progress.Step("HTML");
@@ -120,7 +128,10 @@ internal static partial class Program
         {
             return 1;
         }
-        RemoveProject(project);
+        if (!keep)
+        {
+            RemoveProject(project);
+        }
         return 0;
     }
 

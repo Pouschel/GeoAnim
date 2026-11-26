@@ -385,7 +385,7 @@ internal static class Daemon
     }
 
     // the pictures of figures as in print, made once for each figure and size
-    private static readonly Dictionary<string, List<(FigureImage Image, string? Caption)>> PrintCache = new(StringComparer.Ordinal);
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, List<(FigureImage Image, string? Caption)>> PrintCache = new(StringComparer.Ordinal);
 
     // the pictures of a figure as in print; in a row of stills each with its step's description (HTML; no number: in the
     // script the steps may be 3, 4, 5)
@@ -425,7 +425,8 @@ internal static class Daemon
     }
 
     // the marks and keywords of a page "*.geo.md", as saved; read again when it has changed
-    private static readonly Dictionary<string, (DateTime Written, string Numbering, MarksOfPage Marks)> PageMarks =
+    // (concurrent: pages may be read at the same time, by the daemon and by an export)
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (DateTime Written, string Numbering, MarksOfPage Marks)> PageMarks =
         new(StringComparer.OrdinalIgnoreCase);
 
     private static MarksOfPage? ReadPage(string file, BookNumbering numbering)
@@ -675,7 +676,7 @@ internal static class Daemon
     });
 
     // the scripts of the figures, compiled, with the files they read and when those were written
-    private static readonly Dictionary<string, (List<(string File, DateTime Written)> Files, AnimationData Animation)> Scripts =
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (List<(string File, DateTime Written)> Files, AnimationData Animation)> Scripts =
         new(StringComparer.OrdinalIgnoreCase);
 
     // a script for a figure: compiled once, again when it or a file it reads has changed
