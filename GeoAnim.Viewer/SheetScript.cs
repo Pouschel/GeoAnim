@@ -39,8 +39,8 @@ internal sealed partial class SheetScript
         cas = new GeoAnim.Cas.Session(TermOf);
     }
 
-    // a value for the CAS: a term as it is, a number exact (3, 1.5 as 3/2 written 1,5), else none
-    private GeoAnim.Cas.Expr? TermOf(string name)
+    // a value for the CAS: a term as it is, solutions, a number exact (3, 1.5 as 3/2 written 1,5), else none
+    private object? TermOf(string name)
     {
         if (!values.TryGetValue(name, out Value? value))
         {
@@ -49,6 +49,10 @@ internal sealed partial class SheetScript
         if (value.Term != null)
         {
             return value.Term;
+        }
+        if (value.Solutions != null)
+        {
+            return value.Solutions;
         }
         if (value.Number is double n)
         {
@@ -73,7 +77,7 @@ internal sealed partial class SheetScript
             string name = word.Value;
             if (values.TryGetValue(name, out Value? value))
             {
-                if (value.Term != null)
+                if (value.Term != null || value.Solutions != null)
                 {
                     return true;
                 }
@@ -348,9 +352,13 @@ internal sealed partial class SheetScript
     // ------------------------------------------------------------------ values
 
     /// <summary>A number, a text or a list of them – or an object of a generator.</summary>
-    internal sealed record Value(double? Number, string? Text, IReadOnlyList<Value>? List, object? Object = null, GeoAnim.Cas.Expr? Term = null)
+    internal sealed record Value(double? Number, string? Text, IReadOnlyList<Value>? List, object? Object = null, GeoAnim.Cas.Expr? Term = null,
+        GeoAnim.Cas.Solutions? Solutions = null)
     {
-        public static Value Of(GeoAnim.Cas.Result result) => result.Term != null ? new(null, null, null, null, result.Term) : Of(result.Text!);
+        public static Value Of(GeoAnim.Cas.Result result) =>
+            result.Term != null ? new(null, null, null, null, result.Term)
+            : result.Solutions != null ? new(null, null, null, null, null, result.Solutions)
+            : Of(result.Text!);
 
         public static Value Of(double number) => new(number, null, null);
 
@@ -358,13 +366,13 @@ internal sealed partial class SheetScript
 
         public static Value Of(IReadOnlyList<Value> list) => new(null, null, list);
 
-        public double AsNumber() => Number ?? (Term != null ? (Term.IsConstant ? Term.ToDouble() : throw new FormatException($"\"{this}\" is a term, no number.")) : Text != null && double.TryParse(Text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double n)
+        public double AsNumber() => Solutions != null ? throw new FormatException("Solutions are no number: L[1], L.x.") : Number ?? (Term != null ? (Term.IsConstant ? Term.ToDouble() : throw new FormatException($"\"{this}\" is a term, no number.")) : Text != null && double.TryParse(Text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double n)
             ? n : throw new FormatException($"\"{this}\" is no number."));
 
         public IReadOnlyList<Value> AsList() => List ?? [this];
 
         // numbers as in German: 2,5; whole ones without a comma; lists with ", "
-        public override string ToString() => Number is double n ? Format(n) : Term != null ? GeoAnim.Cas.Printer.Print(Term) : Text ?? (List != null ? string.Join(", ", List.Select(v => v.ToString())) : Object?.ToString() ?? "");
+        public override string ToString() => Number is double n ? Format(n) : Term != null ? GeoAnim.Cas.Printer.Print(Term) : Solutions != null ? Solutions.Print() : Text ?? (List != null ? string.Join(", ", List.Select(v => v.ToString())) : Object?.ToString() ?? "");
 
         public static string Format(double n) =>
             Math.Abs(n - Math.Round(n)) < 1e-9 ? Math.Round(n).ToString("0", CultureInfo.InvariantCulture) : n.ToString("0.##########", CultureInfo.GetCultureInfo("de-DE"));

@@ -22,10 +22,10 @@ public sealed record Function(string Name, IReadOnlyList<string> Parameters, Exp
     public string Head => $"{Name}({string.Join(", ", Parameters)})";
 }
 
-/// <summary>What "{{…}}" shows: a term, or a text made of terms (a table, a term written in a special way).</summary>
-public sealed record Result(Expr? Term, string? Text)
+/// <summary>What "{{…}}" shows: a term, the solutions of an equation, or a text made of terms (a table, a term written in a special way).</summary>
+public sealed record Result(Expr? Term, string? Text, Solutions? Solutions = null)
 {
-    public override string ToString() => Text ?? Printer.Print(Term!);
+    public override string ToString() => Solutions?.Print() ?? Text ?? Printer.Print(Term!);
 }
 
 /// <summary>
@@ -33,15 +33,18 @@ public sealed record Result(Expr? Term, string? Text)
 /// "::: let"); functions are defined here. Terms are written as in AsciiMath: 2x, 3(x + 1), x^2, sqrt(2), pi, a*b;
 /// names of one letter that are no value are variables.
 /// </summary>
-public sealed class Session(Func<string, Expr?> lookup)
+public sealed class Session(Func<string, object?> lookup)
 {
     private readonly Dictionary<string, Function> functions = new(StringComparer.Ordinal);
 
-    /// <summary>The values of the sheet: a name → its term (null: no value of that name).</summary>
-    public Func<string, Expr?> Lookup { get; } = lookup;
+    /// <summary>The values of the sheet: a name → its term or its <see cref="Solutions"/> (null: no value of that name).</summary>
+    public Func<string, object?> Lookup { get; } = lookup;
 
-    /// <summary>What the CAS does beyond terms: expand, factor, vertex, simplify, exact, N, ascii, table.</summary>
-    public static readonly string[] Operations = ["expand", "factor", "vertex", "simplify", "exact", "N", "ascii", "table"];
+    /// <summary>What the CAS does beyond terms.</summary>
+    public static readonly string[] Operations = ["expand", "factor", "vertex", "simplify", "exact", "N", "ascii", "table", "solve", "derive", "count", "set"];
+
+    // stands for solutions where a term is expected: allowed only as the whole of "{{…}}" or a value of ::: let
+    private const string SolutionsMark = "\u0001solutions";
 
     public bool IsFunction(string name) => functions.ContainsKey(name);
 
@@ -61,10 +64,25 @@ public sealed class Session(Func<string, Expr?> lookup)
     /// <summary>A term (simplified).</summary>
     public Expr Parse(string text, IReadOnlySet<string>? locals = null)
     {
+        Result result = Value(text, locals);
+        return result.Term ?? throw new FormatException("This is a set of solutions, no term: L[1], L.x.");
+    }
+
+    // a term or solutions (solve(…), L, L[2] of a system)
+    private Result Value(string text, IReadOnlySet<string>? locals = null)
+    {
         var parser = new Parser(this, text, locals ?? new HashSet<string>());
         Expr e = parser.Expression();
         parser.End();
-        return e;
+        if (parser.Solutions != null && e is Sym { Name: SolutionsMark })
+        {
+            return new Result(null, null, parser.Solutions);
+        }
+        if (e.FreeSymbols().Contains(SolutionsMark))
+        {
+            throw new FormatException("Solutions cannot be calculated with: one of them is L[1], a variable of a system L.x.");
+        }
+        return new Result(e, null);
     }
 
     /// <summary>
@@ -92,7 +110,12 @@ public sealed class Session(Func<string, Expr?> lookup)
             }
             return new Result(null, Printer.Print(Parse(ascii.Groups[1].Value), options));
         }
-        return new Result(Parse(text), null);
+        if (Regex.Match(text, @"^(count|set)\s*\((.*)\)$") is { Success: true } of)
+        {
+            Solutions solutions = Value(of.Groups[2].Value).Solutions ?? throw new FormatException($"{of.Groups[1].Value}(L): L a set of solutions (solve).");
+            return of.Groups[1].Value == "count" ? new Result(Expr.Of(solutions.All || solutions.Infinite ? -1 : solutions.Count), null) : new Result(null, solutions.Set());
+        }
+        return Value(text);
     }
 
     // table(f, -2..2[, 0.5]): a row x and a row f(x), each value in $…$
@@ -160,6 +183,9 @@ public sealed class Session(Func<string, Expr?> lookup)
     private sealed class Parser(Session session, string text, IReadOnlySet<string> locals)
     {
         private int position;
+
+        /// <summary>Solutions where a term was expected (they stand as <see cref="SolutionsMark"/>).</summary>
+        public Solutions? Solutions { get; private set; }
 
         private char Peek()
         {
@@ -274,7 +300,27 @@ public sealed class Session(Func<string, Expr?> lookup)
                 {
                     position++;
                 }
-                return Name(text[start..position]);
+                string name = text[start..position];
+                // f'(x), f''(2): the derivative of a function
+                int primes = 0;
+                while (position < text.Length && text[position] == '\'')
+                {
+                    position++;
+                    primes++;
+                }
+                if (primes > 0)
+                {
+                    return Derivative(name, primes);
+                }
+                if (name == "solve" && Peek() == '(')
+                {
+                    return Chosen(Solve());
+                }
+                if (!locals.Contains(name) && session.Lookup(name) is Solutions solutions)
+                {
+                    return Chosen(solutions);
+                }
+                return Name(name);
             }
             throw new FormatException(c == '\0' ? "The term ends too early." : $"Unexpected \"{c}\".");
         }
@@ -311,7 +357,7 @@ public sealed class Session(Func<string, Expr?> lookup)
             {
                 return Call(name, Arguments());
             }
-            if (session.Lookup(name) is { } value)
+            if (session.Lookup(name) is Expr value)
             {
                 return value;
             }
@@ -330,6 +376,83 @@ public sealed class Session(Func<string, Expr?> lookup)
             }
             // ab: a·b (each a value or a variable)
             return Expr.Mul(name.Select(letter => Name(letter.ToString())));
+        }
+
+        // f' (f'' …): the function derived; with (…) at a place
+        private Expr Derivative(string name, int primes)
+        {
+            Function function = session.functions.GetValueOrDefault(name) is { Parameters.Count: 1 } f ? f
+                : throw new FormatException($"{name}{new string('\'', primes)}: {name} is no function of one variable (f(x) = … in ::: let).");
+            Expr body = function.Body;
+            for (int i = 0; i < primes; i++)
+            {
+                body = Calculus.Derive(body, function.Parameters[0]);
+            }
+            var derived = new Function(name + new string('\'', primes), function.Parameters, body);
+            return Peek() == '(' ? derived.Apply(Arguments()) : body;
+        }
+
+        // solve(left = right, …[, x, y]): the equations (without "=": = 0) and the variables (bare names at the end)
+        private Solutions Solve()
+        {
+            Expect('(');
+            var equations = new List<(Expr Left, Expr? Right, string Text)>();
+            do
+            {
+                int start = position;
+                Expr left = Expression();
+                Expr? right = Take('=') ? Expression() : null;
+                equations.Add((left, right, text[start..position].Trim()));
+            }
+            while (Take(','));
+            Expect(')');
+            var variables = new List<string>();
+            while (equations.Count > 1 && equations[^1] is { Right: null, Left: Sym { IsNamedConstant: false } v } && Regex.IsMatch(equations[^1].Text, @"^\p{L}[\p{L}\p{N}_]*$"))
+            {
+                variables.Insert(0, v.Name);
+                equations.RemoveAt(equations.Count - 1);
+            }
+            if (variables.Count == 0)
+            {
+                // the variables as written (x = x has x, though x − x = 0 has none)
+                variables = equations.SelectMany(e => e.Left.FreeSymbols().Concat(e.Right?.FreeSymbols() ?? [])).Distinct().Order(StringComparer.Ordinal).ToList();
+            }
+            return Solver.Solve(equations.Select(e => e.Right == null ? e.Left : Expr.Add([e.Left, Expr.Mul([Expr.MinusOne, e.Right])])).ToList(), variables);
+        }
+
+        // solutions with what follows them: L[2] (the second; of a system its row), L.x (the value of x); else themselves
+        private Expr Chosen(Solutions solutions)
+        {
+            object value = solutions;
+            while (true)
+            {
+                if (value is Solutions set && Take('['))
+                {
+                    Expr index = Expression();
+                    Expect(']');
+                    value = index is Num { Value.IsInteger: true } k ? set.Item((int)k.Value.Numerator) : throw new FormatException("L[1]: the number of a solution.");
+                }
+                else if (value is Solutions named && Peek() == '.' && position + 1 < text.Length && char.IsLetter(text[position + 1]))
+                {
+                    position++;
+                    int start = position;
+                    while (position < text.Length && (char.IsLetterOrDigit(text[position]) || text[position] == '_'))
+                    {
+                        position++;
+                    }
+                    value = named.Of(text[start..position]);
+                }
+                else
+                {
+                    break;
+                }
+            }
+            if (value is Expr term)
+            {
+                return term;
+            }
+            Solutions = (Solutions)value;
+            return new Sym(SolutionsMark);
         }
 
         // x, x1, x_1, alpha: one variable
@@ -375,6 +498,19 @@ public sealed class Session(Func<string, Expr?> lookup)
                     return Algebra.Vertex(One());
                 case "exact":
                     return One();
+                case "derive":
+                    {
+                        // derive(t) in its variable, derive(t, x)
+                        if (a.Count == 2 && a[1] is Sym { IsNamedConstant: false } by)
+                        {
+                            return Calculus.Derive(a[0], by.Name);
+                        }
+                        Expr term = One();
+                        return term.IsConstant ? Expr.Zero : Calculus.Derive(term, Algebra.Variable(term, "derive"));
+                    }
+                case "count":
+                case "set":
+                    throw new FormatException($"{name}(L) stands alone in {{{{…}}}}.");
                 case "N":
                     {
                         if (a.Count is not (1 or 2))

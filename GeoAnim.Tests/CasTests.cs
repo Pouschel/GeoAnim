@@ -63,10 +63,64 @@ public class CasTests
     [InlineData("vertex(1/2 x^2 + 3)", "1/2 x^2 + 3")]
     public void Terms(string term, string expected) => Assert.Equal(expected, T(term));
 
+    [Theory]
+    [InlineData("solve(2x + 3 = 7)", "x = 2")]
+    [InlineData("solve(x^2 = 4)", "x_1 = -2; \\ \\ x_2 = 2")]
+    [InlineData("solve(x^2 - x - 6 = 0)", "x_1 = -2; \\ \\ x_2 = 3")]
+    [InlineData("solve(x^2 + 1 = 0)", "L = {}")]
+    [InlineData("solve(x^2 - 2x + 1 = 0)", "x = 1")]
+    [InlineData("solve(x^2 + x - 1 = 0)", "x_1 = -1/2 - 1/2 sqrt(5); \\ \\ x_2 = -1/2 + 1/2 sqrt(5)")]
+    [InlineData("solve(x^3 - 6x^2 + 11x - 6)", "x_1 = 1; \\ \\ x_2 = 2; \\ \\ x_3 = 3")]
+    [InlineData("solve(x^4 - 5x^2 + 4 = 0)", "x_1 = -2; \\ \\ x_2 = -1; \\ \\ x_3 = 1; \\ \\ x_4 = 2")]
+    [InlineData("solve(x/(x - 1) = 2)", "x = 2")]
+    [InlineData("solve((x^2 - 1)/(x - 1) = 0)", "x = -1")]
+    [InlineData("solve(2^x = 8)", "x = 3")]
+    [InlineData("solve(4^x = 2)", "x = 1/2")]
+    [InlineData("solve(sqrt(x) = -3)", "L = {}")]
+    [InlineData("solve(e^x = 5)", "x = ln(5)")]
+    [InlineData("solve(ln(x) = 2)", "x = e^2")]
+    [InlineData("solve(x^3 = 2)", "x = root(3)(2)")]
+    [InlineData("solve(x = x)", "L = RR")]
+    [InlineData("solve(x = x + 1)", "L = {}")]
+    [InlineData("solve(a x + b = 0, x)", "x = -b/a")]
+    [InlineData("solve(x^2 = a, x)", "x_1 = -sqrt(a); \\ \\ x_2 = sqrt(a)")]
+    [InlineData("solve(cos(x) = x)", "x = 0,7390851332")]
+    [InlineData("solve(x + y = 5, x - y = 1)", "x = 3, y = 2")]
+    [InlineData("solve(x + y = 5, x - y = 1).y", "2")]
+    [InlineData("solve(x + y = 5, 2x + 2y = 10)", "text(unendlich viele Lösungen)")]
+    [InlineData("solve(x + y = 1, x + y = 2)", "L = {}")]
+    [InlineData("solve(x + y + z = 6, x - y = 0, 2z = 6)", "x = 3/2, y = 3/2, z = 3")]
+    [InlineData("solve(y = x^2, y = x + 2)", "x_1 = -1, y_1 = 1; \\ \\ x_2 = 2, y_2 = 4")]
+    [InlineData("solve(y = x^2, y = x + 2)[2].y", "4")]
+    [InlineData("set(solve(x^2 = 4))", "L = {-2; 2}")]
+    [InlineData("count(solve(x^2 = 4))", "2")]
+    [InlineData("solve(x^2 = 9)[2] + 1", "4")]
+    [InlineData("derive(x^3 - 2x)", "3 x^2 - 2")]
+    [InlineData("derive(sin(2x))", "2 cos(2 x)")]
+    [InlineData("derive(ln(x))", "1/x")]
+    [InlineData("derive(sqrt(x))", "1/(2 sqrt(x))")]
+    [InlineData("derive(1/x)", "-1/x^2")]
+    [InlineData("derive((x^2 + 1)^3)", "6 x(x^2 + 1)^2")]
+    [InlineData("derive(a x^2, x)", "2 a x")]
+    [InlineData("derive(e^(2x))", "2 e^(2 x)")]
+    public void SolveAndDerive(string term, string expected) => Assert.Equal(expected, T(term));
+
+    [Fact]
+    public void DerivativesOfFunctions()
+    {
+        var session = new Session(_ => null);
+        session.Define("f", ["x"], "x^3 - 3x^2 + 2");
+        Assert.Equal("3 x^2 - 6 x", T("f'(x)", session));
+        Assert.Equal("0", T("f'(2)", session));
+        Assert.Equal("6 x - 6", T("f''(x)", session));
+        Assert.Equal("x_1 = 0; \\ \\ x_2 = 2", T("solve(f'(x) = 0)", session));
+        Assert.Equal("-2", T("f(solve(f'(x) = 0)[2])", session));
+    }
+
     [Fact]
     public void ValuesFunctionsAndNames()
     {
-        var values = new Dictionary<string, Expr> { ["a"] = Expr.Of(3), ["ae"] = Expr.Of(Number.FromDouble(1.5)) };
+        var values = new Dictionary<string, object> { ["a"] = Expr.Of(3), ["ae"] = Expr.Of(Number.FromDouble(1.5)) };
         var session = new Session(n => values.GetValueOrDefault(n));
         session.Define("f", ["x"], "a x^2 - 2x + 1");
         Assert.Equal("3 x^2 - 2 x + 1", T("f", session));
@@ -106,6 +160,9 @@ public class CasTests
     [InlineData("sqrt(-4)", "no real number")]
     [InlineData("vertex(x^3)", "no quadratic")]
     [InlineData("10^2000000", "million digits")]
+    [InlineData("solve(x + y = 1)", "as many equations as variables")]
+    [InlineData("solve(x^2 = 4) + 1", "Solutions cannot be calculated with")]
+    [InlineData("solve(x^2 = 4)[3]", "there are 2 solutions")]
     public void Errors(string term, string message) => Assert.Contains(message, Assert.ThrowsAny<Exception>(() => T(term)).Message);
 }
 
@@ -141,6 +198,22 @@ public class CasSheetTests
         Assert.Contains("Faktorisiert: $2(x - 1)(x + 1)$, Scheitelpunktform: $3(x - 1/3)^2 + 2/3$", text);
         Assert.Contains("Mit Malpunkten: $3 * x^2 - 2 * x + 1$", text);
         Assert.Contains("| $x$ | $-1$ | $0$ | $1$ |\n|---|---|---|---|\n| $f(x)$ | $6$ | $1$ | $2$ |", text);
+    }
+
+    [Fact]
+    public void SolutionsAndDerivativesInLet()
+    {
+        string text = Expand("""
+            ::: let
+            f(x) = x^3 - 3x^2
+            g(x) = derive(f(x))
+            N = solve(f(x) = 0)
+            E = solve(f'(x) = 0)
+            S = solve(x + y = 5, x - y = 1)
+            :::
+            ${{g(x)}}$ | ${{f'(x)}}$ | ${{N}}$ | ${{set(N)}}$ | {{count(N)}} | ${{E[2]}}$ | $f({{E[2]}}) = {{f(E[2])}}$ | ${{S}}$ | {{S.x}}
+            """);
+        Assert.Contains("$3 x^2 - 6 x$ | $3 x^2 - 6 x$ | $x_1 = 0; \\ \\ x_2 = 3$ | $L = {0; 3}$ | 2 | $2$ | $f(2) = -4$ | $x = 3, y = 2$ | 3", text);
     }
 
     [Fact]

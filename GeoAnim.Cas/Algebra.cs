@@ -107,16 +107,7 @@ public static class Algebra
         }
         Expr x = Expr.Symbol(names[0]);
         List<Number> poly = coefficients.Select(c => ((Num)c).Value.AsDecimal(false)).ToList();
-        // the number in front: whole coefficients without a common factor, the highest positive
-        BigInteger lcm = poly.Aggregate(BigInteger.One, (a, c) => a / BigInteger.GreatestCommonDivisor(a, c.Denominator) * c.Denominator);
-        List<BigInteger> whole = poly.Select(c => (c * Number.Of(lcm)).Numerator).ToList();
-        BigInteger gcd = whole.Aggregate(BigInteger.Zero, BigInteger.GreatestCommonDivisor);
-        if (whole[^1].Sign < 0)
-        {
-            gcd = -gcd;
-        }
-        Number front = Number.Of(gcd, lcm);
-        whole = whole.Select(w => w / gcd).ToList();
+        (Number front, List<BigInteger> whole) = Primitive(poly);
         var factors = new List<Expr> { Expr.Of(front) };
         // x^k
         int k = 0;
@@ -129,21 +120,10 @@ public static class Algebra
         {
             factors.Add(Expr.Pow(x, Expr.Of(k)));
         }
-        // the rational zeros p/q: p divides the last, q the first
-        bool found = true;
-        while (found && whole.Count > 2)
+        // (qx − p) for each rational zero p/q
+        foreach ((BigInteger p, BigInteger q) in Zeros(ref whole))
         {
-            found = false;
-            foreach ((BigInteger p, BigInteger q) in Candidates(whole[0], whole[^1]))
-            {
-                if (Divide(whole, p, q) is { } quotient)
-                {
-                    factors.Add(Expr.Add([Expr.Mul([Expr.Of(Number.Of(q)), x]), Expr.Of(Number.Of(-p))]));
-                    whole = quotient;
-                    found = true;
-                    break;
-                }
-            }
+            factors.Add(Expr.Add([Expr.Mul([Expr.Of(Number.Of(q)), x]), Expr.Of(Number.Of(-p))]));
         }
         if (whole.Count == 2)
         {
@@ -155,6 +135,124 @@ public static class Algebra
             factors.Add(Expr.Add(whole.Select((c, i) => Expr.Mul([Expr.Of(Number.Of(c)), Expr.Pow(x, Expr.Of(i))]))));
         }
         return Expr.Mul(factors);
+    }
+
+    // the number in front and the whole coefficients without a common factor, the highest positive
+    private static (Number Front, List<BigInteger> Whole) Primitive(List<Number> poly)
+    {
+        BigInteger lcm = poly.Aggregate(BigInteger.One, (a, c) => a / BigInteger.GreatestCommonDivisor(a, c.Denominator) * c.Denominator);
+        List<BigInteger> whole = poly.Select(c => (c * Number.Of(lcm)).Numerator).ToList();
+        BigInteger gcd = whole.Aggregate(BigInteger.Zero, BigInteger.GreatestCommonDivisor);
+        if (gcd.IsZero)
+        {
+            return (Number.Zero, whole);
+        }
+        if (whole[^1].Sign < 0)
+        {
+            gcd = -gcd;
+        }
+        return (Number.Of(gcd, lcm), whole.Select(w => w / gcd).ToList());
+    }
+
+    // the rational zeros p/q (each as often as it is one; p | the constant, q | the highest), the polynomial divided by them
+    private static List<(BigInteger P, BigInteger Q)> Zeros(ref List<BigInteger> whole)
+    {
+        var zeros = new List<(BigInteger, BigInteger)>();
+        bool found = true;
+        while (found && whole.Count > 2)
+        {
+            found = false;
+            foreach ((BigInteger p, BigInteger q) in Candidates(whole[0], whole[^1]))
+            {
+                if (Divide(whole, p, q) is { } quotient)
+                {
+                    zeros.Add((p, q));
+                    whole = quotient;
+                    found = true;
+                    break;
+                }
+            }
+        }
+        // what is left linear: its zero too
+        if (whole.Count == 2)
+        {
+            zeros.Add((-whole[0], whole[1]));
+            whole = [whole[1]];
+        }
+        return zeros;
+    }
+
+    /// <summary>
+    /// The rational zeros of a polynomial with exact coefficients (from x^0; 0 among them when the constant is 0) and
+    /// what is left of it (whole coefficients; degree 0: nothing left).
+    /// </summary>
+    public static (List<Number> Roots, List<BigInteger> Remaining) RationalRoots(List<Number> poly)
+    {
+        (_, List<BigInteger> whole) = Primitive(poly);
+        var roots = new List<Number>();
+        while (whole.Count > 1 && whole[0].IsZero)
+        {
+            whole.RemoveAt(0);
+            if (roots.Count == 0)
+            {
+                roots.Add(Number.Zero);
+            }
+        }
+        roots.AddRange(Zeros(ref whole).Select(z => Number.Of(z.P, z.Q)));
+        return (roots, whole);
+    }
+
+    /// <summary>
+    /// A term as one fraction over the denominators in which <paramref name="x"/> stands: 1/x − 2 = (1 − 2x)/x – for
+    /// solving (the numerator multiplied out).
+    /// </summary>
+    public static (Expr Numerator, Expr Denominator) Fraction(Expr e, string x)
+    {
+        IReadOnlyList<Expr> terms = e is Sum s ? s.Terms : [e];
+        // the denominators: base → highest power
+        var denominators = new Dictionary<string, (Expr Base, Number Exponent)>(StringComparer.Ordinal);
+        var split = new List<(List<Expr> Top, Dictionary<string, Number> Bottom)>();
+        foreach (Expr term in terms)
+        {
+            var top = new List<Expr>();
+            var bottom = new Dictionary<string, Number>(StringComparer.Ordinal);
+            foreach (Expr f in term is Product p ? p.Factors : [term])
+            {
+                if (f is Power { Exponent: Num { Value.IsNegative: true, Value.IsInteger: true } n } pw && pw.Base.FreeSymbols().Contains(x))
+                {
+                    Number power = -n.Value;
+                    bottom[pw.Base.Key] = power;
+                    if (!denominators.TryGetValue(pw.Base.Key, out var known) || known.Exponent.CompareTo(power) < 0)
+                    {
+                        denominators[pw.Base.Key] = (pw.Base, power);
+                    }
+                }
+                else
+                {
+                    top.Add(f);
+                }
+            }
+            split.Add((top, bottom));
+        }
+        if (denominators.Count == 0)
+        {
+            return (Expand(e), Expr.One);
+        }
+        var numerator = new List<Expr>();
+        foreach ((List<Expr> top, Dictionary<string, Number> bottom) in split)
+        {
+            var factors = new List<Expr>(top);
+            foreach ((string key, (Expr b, Number exponent)) in denominators)
+            {
+                Number missing = exponent - bottom.GetValueOrDefault(key, Number.Zero);
+                if (!missing.IsZero)
+                {
+                    factors.Add(Expr.Pow(b, Expr.Of(missing)));
+                }
+            }
+            numerator.Add(Expr.Mul(factors));
+        }
+        return (Expand(Expr.Add(numerator)), Expr.Mul(denominators.Values.Select(d => Expr.Pow(d.Base, Expr.Of(d.Exponent)))));
     }
 
     // p/q with p | last (the constant), q | first (the highest coefficient), both signs, small ones first

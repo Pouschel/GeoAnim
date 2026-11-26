@@ -83,16 +83,19 @@ public abstract class Expr : IEquatable<Expr>
     }
 
     /// <summary>The value as a double (only without variables).</summary>
-    public double ToDouble() => this switch
+    public double ToDouble() => ToDouble(_ => null);
+
+    /// <summary>The value as a double, with numbers for the variables (fast: for solving and tables by numbers).</summary>
+    public double ToDouble(Func<string, double?> values) => this switch
     {
         Num n => n.Value.Value,
         Sym { Name: "pi" } => Math.PI,
         Sym { Name: "e" } => Math.E,
-        Sym s => throw new FormatException($"\"{s.Name}\" has no value (a variable)."),
-        Sum s => s.Terms.Sum(t => t.ToDouble()),
-        Product p => p.Factors.Aggregate(1.0, (a, f) => a * f.ToDouble()),
-        Power p => Functions.RealPower(p.Base.ToDouble(), p.Exponent),
-        Call c => Functions.Numeric(c.Name, c.Arguments.Select(a => a.ToDouble()).ToList()),
+        Sym s => values(s.Name) ?? throw new FormatException($"\"{s.Name}\" has no value (a variable)."),
+        Sum s => s.Terms.Sum(t => t.ToDouble(values)),
+        Product p => p.Factors.Aggregate(1.0, (a, f) => a * f.ToDouble(values)),
+        Power p => Functions.RealPower(p.Base.ToDouble(values), p.Exponent.ToDouble(values)),
+        Call c => Functions.Numeric(c.Name, c.Arguments.Select(a => a.ToDouble(values)).ToList()),
         _ => throw new InvalidOperationException(),
     };
 
@@ -338,6 +341,11 @@ public abstract class Expr : IEquatable<Expr>
                 case Product p:
                     return Mul(p.Factors.Select(f => Pow(f, e)));
             }
+        }
+        // (4a)^(1/2) = 2 a^(1/2): a positive number goes out of a root
+        if (e is Num && b is Product { Factors: [Num { Value.Sign: > 0 } c, ..] } product)
+        {
+            return Mul([Pow(c, e), Pow(product.Factors.Count == 2 ? product.Factors[1] : new Product(product.Factors.Skip(1).ToList()), e)]);
         }
         if (b is Sym { Name: "e" } && e is Call { Name: "ln" } ln)
         {

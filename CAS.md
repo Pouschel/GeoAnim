@@ -30,6 +30,8 @@ Jede Gruppe bekommt ihre eigene Funktion; in der Lösung stehen die Ergebnisse z
 | `t = 3x - 2(x + 1)` | ein **Term**: x ist eine Variable (ein Buchstabe, der kein Wert ist); `t` steht danach überall für den Term – `f(t)` setzt ihn für x ein |
 | `z = f(2)` | ein **Wert** der Funktion, exakt (`9`, `2/3`, `4 - 5 sqrt(2)`) |
 | `w = N(f(1/3), 2)` | als Dezimalzahl, auf 2 Stellen gerundet |
+| `g(x) = derive(f(x))` | die **Ableitung** als neue Funktion (ohne eigene Zeile geht auch `f'(x)`) |
+| `L = solve(f(x) = 0)` | die **Lösungen** einer Gleichung (siehe [Gleichungen lösen](#gleichungen-lösen)) |
 
 Was mit dem CAS gerechnet wird und was wie bisher: Eine Zeile ist ein Term, wenn in ihr eine Funktion aus `let`, eine
 Operation (unten), `sin`, `cos`, `tan`, `ln`, `log`, `exp`, `root`, `pi`, ein Term aus `let` oder eine **Variable**
@@ -53,6 +55,69 @@ Wie in AsciiMath: `+ - * / ^`, Klammern, `:` für geteilt, `|x|` für den Betrag
 - **Funktionen**: `sqrt(x)`, `root(3, x)` (dritte Wurzel), `abs(x)`, `exp(x)`, `ln(x)`, `log(x)` (Zehnerlogarithmus),
   `sin`, `cos`, `tan` (im Bogenmaß).
 - `-x^2` ist −(x²); `2^-1` geht; `e^2x` ist e²·x wie in AsciiMath – also `e^(2x)`.
+
+## Gleichungen lösen
+
+`solve(links = rechts)` löst eine Gleichung, `solve(… = …, … = …)` ein Gleichungssystem. Ohne `=` heißt es `= 0`
+(`solve(x^2 - 4)`). Die Variablen sind die Buchstaben, die in den Gleichungen vorkommen; kommen andere Buchstaben
+vor (Parameter), nennt man die Variablen am Ende: `solve(a x + b = 0, x)`, `solve(… , …, x, y)`.
+
+| Ausgabe | Ergebnis (Beispiele) |
+|---|---|
+| `{{L}}` | `x = 2`; `x_1 = -2; x_2 = 3` (mehrere, von klein nach groß); `L = {}` (keine); `L = RR` (jede Zahl: x = x); ein System: `x = 3, y = 2` |
+| `{{set(L)}}` | als Menge: `L = {-2; 3}` |
+| `{{count(L)}}` | wie viele (unendlich viele: −1) |
+| `{{L[1]}}`, `{{L[2]}}` | eine Lösung; damit weiterrechnen: `{{f(L[2])}}`, `{{N(L[1], 2)}}` |
+| `{{S.x}}` | bei einem System der Wert von x (mehrere Lösungen: `S[2].x`) |
+
+Was **exakt** gelöst wird:
+
+- lineare und quadratische Gleichungen (x² + x − 1 = 0: x = −1/2 ± 1/2 √5; keine Lösung: `L = {}`), auch mit
+  Parametern (a x + b = 0: x = −b/a)
+- Polynome mit rationalen Nullstellen jeden Grades (x⁴ − 5x² + 4 = 0: −2, −1, 1, 2); bleibt danach ein quadratischer
+  Rest, auch dessen Lösungen
+- Gleichungen mit Brüchen: 1/x = 2, x/(x − 1) = 2 – Nullstellen eines Nenners fallen weg ((x² − 1)/(x − 1) = 0: nur −1)
+- Gleichungen, in denen x **einmal** vorkommt, Schritt für Schritt umgekehrt: x³ = 2 (∛2), x² = a (±√a), √x = 3,
+  2^x = 8 (3), 4^x = 2 (1/2), e^x = 5 (ln 5), ln x = 2 (e²); was beim Quadrieren hinzukommt, wird geprüft und fällt weg
+  (√x = −3: keine Lösung)
+- lineare Gleichungssysteme mit beliebig vielen Variablen (Gauß, exakt mit Brüchen); auch keine oder unendlich viele
+  Lösungen
+- zwei Gleichungen, von denen eine in einer Variablen linear ist (y = x², y = x + 2: eingesetzt)
+
+Sonst wird **mit Zahlen** gelöst: Polynome ab dem dritten Grad ohne rationale Nullstellen (x³ + x − 1 = 0:
+0,6823278038), andere Gleichungen (cos x = x: 0,7390851332) – gesucht zwischen −100 und 100, auf 10 Stellen genau.
+
+## Ableiten
+
+`derive(t)` leitet nach der einen Variablen von t ab, `derive(t, x)` nach x (mit Parametern: `derive(a x^2, x)` = 2ax).
+Für eine Funktion f aus `let` steht `f'(x)` für die Ableitung, `f''(x)` für die zweite; `f'(2)` ist ihr Wert bei 2.
+Abgeleitet wird nach den Regeln – Summen, Faktoren (Produktregel), Potenzen und Verkettungen (Kettenregel), e^x, a^x,
+ln, log, sin, cos, tan:
+
+| Term | Ableitung |
+|---|---|
+| `x^3 - 2x` | 3x² − 2 |
+| `(x^2 + 1)^3` | 6x(x² + 1)² |
+| `sqrt(x)` | 1/(2√x) |
+| `1/x` | −1/x² |
+| `sin(2x)` | 2 cos(2x) |
+| `e^(2x)` | 2e^(2x) |
+
+Das Ergebnis wird zusammengefasst, aber nicht ausmultipliziert; `expand(f'(x))` multipliziert aus.
+
+Eine Kurvendiskussion:
+
+```markdown
+::: let
+a = random 2..4
+f(x) = x^3 - a x^2
+N = solve(f(x) = 0)
+E = solve(f'(x) = 0)
+:::
+
+Nullstellen: ${{N}}$, $f'(x) = {{f'(x)}}$, $f''(x) = {{f''(x)}}$
+Tiefpunkt $T({{E[2]}} | {{f(E[2])}})$
+```
 
 ## Ausgabe mit `{{…}}`
 
@@ -81,7 +146,9 @@ Wie in AsciiMath: `+ - * / ^`, Klammern, `:` für geteilt, `|x|` für den Betrag
 
 ## Grenzen (bisher)
 
-- Gleichungen lösen, Ableiten und Integrieren kommen in der nächsten Stufe (`solve`, `derive`, `integrate`).
+- Integrieren kommt in einer späteren Stufe (`integrate`).
+- Trigonometrische Gleichungen (sin x = 1/2) werden nur mit Zahlen gelöst, zwischen −100 und 100 – also mit vielen
+  Lösungen; exakte Lösungen mit Periode gibt es nicht.
 - Gerechnet wird mit Brüchen aus ganzen Zahlen beliebiger Größe (BigInteger): 2^100, (10^20 + 1) − 10^20 = 1 bleiben
   exakt; nur eine Zahl mit mehr als einer Million Stellen ist ein Fehler. Was nicht exakt geht (sin 1, `N(…)`), wird eine
   Dezimalzahl mit der Genauigkeit von double.
