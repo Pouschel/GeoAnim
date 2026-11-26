@@ -562,6 +562,9 @@ In der Vorschau wählt man oben rechts die Gruppe und schaltet zwischen „Lösu
 
 ### Generatoren in C#
 
+**Terme und Funktionen** (`f(x) = a x^2 - 2x + 1`, `{{expand(f(x))}}`, `{{factor(…)}}`, `{{table(f, -2..2)}}` – exakt mit
+Brüchen und Wurzeln) rechnet das CAS: siehe [CAS](CAS.md).
+
 Was `let` nicht kann, schreibt man in C#: in einem gewöhnlichen Projekt (eine Klassenbibliothek, net8 bis net10), das
 alles benutzen darf – NuGet-Pakete, andere Projekte, DLLs. Der Kopf nennt es (relativ zur Datei; mehrere als Liste):
 

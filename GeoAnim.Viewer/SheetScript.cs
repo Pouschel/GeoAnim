@@ -24,6 +24,9 @@ internal sealed partial class SheetScript
     private List<Assembly>? assemblies;
     private readonly List<MarkdownProblem> errors;
 
+    // the terms and functions (f(x) = …): the CAS, with the values of the sheet
+    private readonly GeoAnim.Cas.Session cas;
+
     private SheetScript(int seed, int group, string? groupName, IReadOnlyList<string> generators, List<MarkdownProblem> errors, SheetOptions options)
     {
         this.options = options;
@@ -33,6 +36,56 @@ internal sealed partial class SheetScript
         this.groupName = groupName;
         this.generators = generators;
         this.errors = errors;
+        cas = new GeoAnim.Cas.Session(TermOf);
+    }
+
+    // a value for the CAS: a term as it is, a number exact (3, 1.5 as 3/2 written 1,5), else none
+    private GeoAnim.Cas.Expr? TermOf(string name)
+    {
+        if (!values.TryGetValue(name, out Value? value))
+        {
+            return null;
+        }
+        if (value.Term != null)
+        {
+            return value.Term;
+        }
+        if (value.Number is double n)
+        {
+            return GeoAnim.Cas.Expr.Of(GeoAnim.Cas.Number.FromDouble(n));
+        }
+        return value.Text != null && double.TryParse(value.Text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double t)
+            ? GeoAnim.Cas.Expr.Of(GeoAnim.Cas.Number.FromDouble(t))
+            : throw new FormatException($"{name} is no number and no term (\"{value}\").");
+    }
+
+    // what the CAS works out (else the expressions of before): a function of the sheet, an operation (expand, factor,
+    // vertex, N, table, …), sin, ln, …, a term among the values, π, or a variable (one letter that is no value) – not
+    // lists ("a, b"), texts, random/pick/shuffle/alt
+    private bool IsCas(string text)
+    {
+        if (text.Contains('"') || Regex.IsMatch(text, @"^\s*(random|pick|shuffle|alt)\b") || SplitTop(text, ',').Count > 1 && !Regex.IsMatch(text, @"^\s*\p{L}\w*\s*\("))
+        {
+            return false;
+        }
+        foreach (Match word in Regex.Matches(text, @"(?<![\p{L}\p{N}_.])\p{L}[\p{L}\p{N}_]*"))
+        {
+            string name = word.Value;
+            if (values.TryGetValue(name, out Value? value))
+            {
+                if (value.Term != null)
+                {
+                    return true;
+                }
+                continue;
+            }
+            if (cas.IsFunction(name) || GeoAnim.Cas.Session.Operations.Contains(name) || name is "pi" or "sin" or "cos" or "tan" or "ln" or "log" or "exp" or "root"
+                || name.Length == 1)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     // the generators' assemblies (built and loaded when first used)
@@ -295,21 +348,23 @@ internal sealed partial class SheetScript
     // ------------------------------------------------------------------ values
 
     /// <summary>A number, a text or a list of them – or an object of a generator.</summary>
-    internal sealed record Value(double? Number, string? Text, IReadOnlyList<Value>? List, object? Object = null)
+    internal sealed record Value(double? Number, string? Text, IReadOnlyList<Value>? List, object? Object = null, GeoAnim.Cas.Expr? Term = null)
     {
+        public static Value Of(GeoAnim.Cas.Result result) => result.Term != null ? new(null, null, null, null, result.Term) : Of(result.Text!);
+
         public static Value Of(double number) => new(number, null, null);
 
         public static Value Of(string text) => new(null, text, null);
 
         public static Value Of(IReadOnlyList<Value> list) => new(null, null, list);
 
-        public double AsNumber() => Number ?? (Text != null && double.TryParse(Text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double n)
+        public double AsNumber() => Number ?? (Term != null ? (Term.IsConstant ? Term.ToDouble() : throw new FormatException($"\"{this}\" is a term, no number.")) : Text != null && double.TryParse(Text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double n)
             ? n : throw new FormatException($"\"{this}\" is no number."));
 
         public IReadOnlyList<Value> AsList() => List ?? [this];
 
         // numbers as in German: 2,5; whole ones without a comma; lists with ", "
-        public override string ToString() => Number is double n ? Format(n) : Text ?? (List != null ? string.Join(", ", List.Select(v => v.ToString())) : Object?.ToString() ?? "");
+        public override string ToString() => Number is double n ? Format(n) : Term != null ? GeoAnim.Cas.Printer.Print(Term) : Text ?? (List != null ? string.Join(", ", List.Select(v => v.ToString())) : Object?.ToString() ?? "");
 
         public static string Format(double n) =>
             Math.Abs(n - Math.Round(n)) < 1e-9 ? Math.Round(n).ToString("0", CultureInfo.InvariantCulture) : n.ToString("0.##########", CultureInfo.GetCultureInfo("de-DE"));
@@ -326,6 +381,20 @@ internal sealed partial class SheetScript
             string line = body[i].Trim();
             if (line.Length == 0 || line.StartsWith('#'))
             {
+                continue;
+            }
+            // f(x) = x^2 + a: a function (the CAS)
+            Match function = Regex.Match(line, @"^([\p{L}_][\p{L}\p{N}_]*)\s*\(\s*([\p{L}_][\p{L}\p{N}_]*(?:\s*,\s*[\p{L}_][\p{L}\p{N}_]*)*)\s*\)\s*=\s*(.+)$");
+            if (function.Success)
+            {
+                try
+                {
+                    cas.Define(function.Groups[1].Value, function.Groups[2].Value.Split(',').Select(p => p.Trim()).ToList(), function.Groups[3].Value);
+                }
+                catch (FormatException e)
+                {
+                    Error(firstLine + i, $"{function.Groups[1].Value}: {e.Message}");
+                }
                 continue;
             }
             Match definition = Regex.Match(line, @"^([\p{L}_][\p{L}\p{N}_]*(?:\.[\p{L}_][\p{L}\p{N}_]*)*)\s*=\s*(.+)$");
@@ -360,6 +429,10 @@ internal sealed partial class SheetScript
 
     private Value Define(string definition)
     {
+        if (IsCas(definition))
+        {
+            return Value.Of(cas.Evaluate(definition));
+        }
         Match random = Regex.Match(definition, @"^random\s+(.+?)\s*\.\.\s*(.+?)(?:\s+step\s+(.+?))?(?:\s+except\s+(.+))?$");
         if (random.Success)
         {
@@ -560,7 +633,9 @@ internal sealed partial class SheetScript
         string inside = m.Groups[1].Value.Trim();
         try
         {
-            return inside.StartsWith("alt:", StringComparison.Ordinal) ? Alternative(inside[4..]).ToString() : Evaluate(inside).ToString();
+            return inside.StartsWith("alt:", StringComparison.Ordinal) ? Alternative(inside[4..]).ToString()
+                : IsCas(inside) ? cas.Evaluate(inside).ToString()
+                : Evaluate(inside).ToString();
         }
         catch (FormatException e)
         {

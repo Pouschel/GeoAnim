@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A small computer algebra system for worksheets: terms with exact numbers (fractions, roots, π), functions,
+    simplifying, multiplying out, factoring, values; written as AsciiMath. No packages.
+  -->
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="GeoAnim.Tests" />
+  </ItemGroup>
+
+</Project>

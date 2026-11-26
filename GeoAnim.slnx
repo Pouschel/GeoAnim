@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="GeoAnim.Cas/GeoAnim.Cas.csproj" />
   <Project Path="GeoAnim.Core/GeoAnim.Core.csproj" />
   <Project Path="GeoAnim.Figures/GeoAnim.Figures.csproj" />
   <Project Path="GeoAnim.Formulas/GeoAnim.Formulas.csproj" />

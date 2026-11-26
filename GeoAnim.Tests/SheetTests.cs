@@ -185,8 +185,8 @@ public sealed class SheetTests : IDisposable
     [Fact]
     public void MistakesInTheGroupsValuesAreErrorsWithTheirLines()
     {
-        MarkdownPage page = MarkdownPage.Parse("---\ntype: test\n---\n\n::: let\nx = 2^q + 1\nquatsch\n:::\n\n{{x}} und {{sol 3}}\n\n::: pick 9\n+ a\n:::\n");
-        Assert.Contains(page.Errors, e => e.Line == 6 && e.Message.Contains("no value \"q\""));
+        MarkdownPage page = MarkdownPage.Parse("---\ntype: test\n---\n\n::: let\nx = 2^qq + 1\nquatsch\n:::\n\n{{x}} und {{sol 3}}\n\n::: pick 9\n+ a\n:::\n");
+        Assert.Contains(page.Errors, e => e.Line == 6 && e.Message.Contains("no value \"qq\""));
         Assert.Contains(page.Errors, e => e.Line == 7 && e.Message.Contains("name = …"));
         Assert.Contains(page.Errors, e => e.Line == 10 && e.Message.Contains("[[sol: …]]"));
         Assert.Contains(page.Errors, e => e.Line == 12 && e.Message.Contains("only 1 lines"));
