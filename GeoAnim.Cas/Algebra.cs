@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace GeoAnim.Cas;
 
 /// <summary>Multiplying out, factoring, the vertex form; polynomials in one variable.</summary>
@@ -12,7 +14,7 @@ public static class Algebra
                 return Expr.Add(s.Terms.Select(Expand));
             case Product p:
                 return p.Factors.Select(Expand).Aggregate(Expr.One, Distribute);
-            case Power { Exponent: Num { Value.IsInteger: true } n } p when n.Value.Numerator is > 1 and <= 30:
+            case Power { Exponent: Num { Value.IsInteger: true } n } p when n.Value.Numerator > 1 && n.Value.Numerator <= 30:
                 {
                     Expr b = Expand(p.Base);
                     if (b is not Sum)
@@ -20,7 +22,7 @@ public static class Algebra
                         return Expr.Pow(b, p.Exponent);
                     }
                     Expr result = Expr.One;
-                    for (long k = 0; k < n.Value.Numerator; k++)
+                    for (int k = 0; k < (int)n.Value.Numerator; k++)
                     {
                         result = Distribute(result, b);
                     }
@@ -106,10 +108,10 @@ public static class Algebra
         Expr x = Expr.Symbol(names[0]);
         List<Number> poly = coefficients.Select(c => ((Num)c).Value.AsDecimal(false)).ToList();
         // the number in front: whole coefficients without a common factor, the highest positive
-        long lcm = poly.Aggregate(1L, (a, c) => a / Number.Gcd(a, c.Denominator) * c.Denominator);
-        List<long> whole = poly.Select(c => (c * Number.Of(lcm)).Numerator).ToList();
-        long gcd = whole.Where(w => w != 0).Aggregate(0L, Number.Gcd);
-        if (whole[^1] < 0)
+        BigInteger lcm = poly.Aggregate(BigInteger.One, (a, c) => a / BigInteger.GreatestCommonDivisor(a, c.Denominator) * c.Denominator);
+        List<BigInteger> whole = poly.Select(c => (c * Number.Of(lcm)).Numerator).ToList();
+        BigInteger gcd = whole.Aggregate(BigInteger.Zero, BigInteger.GreatestCommonDivisor);
+        if (whole[^1].Sign < 0)
         {
             gcd = -gcd;
         }
@@ -118,7 +120,7 @@ public static class Algebra
         var factors = new List<Expr> { Expr.Of(front) };
         // x^k
         int k = 0;
-        while (whole.Count > 1 && whole[0] == 0)
+        while (whole.Count > 1 && whole[0].IsZero)
         {
             whole.RemoveAt(0);
             k++;
@@ -132,11 +134,11 @@ public static class Algebra
         while (found && whole.Count > 2)
         {
             found = false;
-            foreach ((long p, long q) in Candidates(whole[0], whole[^1]))
+            foreach ((BigInteger p, BigInteger q) in Candidates(whole[0], whole[^1]))
             {
                 if (Divide(whole, p, q) is { } quotient)
                 {
-                    factors.Add(Expr.Add([Expr.Mul([Expr.Of(q), x]), Expr.Of(-p)]));
+                    factors.Add(Expr.Add([Expr.Mul([Expr.Of(Number.Of(q)), x]), Expr.Of(Number.Of(-p))]));
                     whole = quotient;
                     found = true;
                     break;
@@ -146,24 +148,24 @@ public static class Algebra
         if (whole.Count == 2)
         {
             // a·x + b: with whole numbers, a > 0
-            factors.Add(Expr.Add([Expr.Mul([Expr.Of(whole[1]), x]), Expr.Of(whole[0])]));
+            factors.Add(Expr.Add([Expr.Mul([Expr.Of(Number.Of(whole[1])), x]), Expr.Of(Number.Of(whole[0]))]));
         }
         else if (whole.Count > 2)
         {
-            factors.Add(Expr.Add(whole.Select((c, i) => Expr.Mul([Expr.Of(c), Expr.Pow(x, Expr.Of(i))]))));
+            factors.Add(Expr.Add(whole.Select((c, i) => Expr.Mul([Expr.Of(Number.Of(c)), Expr.Pow(x, Expr.Of(i))]))));
         }
         return Expr.Mul(factors);
     }
 
     // p/q with p | last (the constant), q | first (the highest coefficient), both signs, small ones first
-    private static IEnumerable<(long P, long Q)> Candidates(long constant, long leading)
+    private static IEnumerable<(BigInteger P, BigInteger Q)> Candidates(BigInteger constant, BigInteger leading)
     {
-        List<long> ps = Divisors(constant), qs = Divisors(leading);
-        var seen = new HashSet<(long, long)>();
-        foreach ((long p, long q) in ps.SelectMany(p => qs.Select(q => (p, q))).OrderBy(c => (double)c.p / c.q))
+        List<BigInteger> ps = Divisors(constant), qs = Divisors(leading);
+        var seen = new HashSet<(BigInteger, BigInteger)>();
+        foreach ((BigInteger p, BigInteger q) in ps.SelectMany(p => qs.Select(q => (p, q))).OrderBy(c => (double)c.p / (double)c.q))
         {
-            long g = Number.Gcd(p, q);
-            foreach (long sign in new[] { 1L, -1L })
+            BigInteger g = BigInteger.GreatestCommonDivisor(p, q);
+            foreach (int sign in new[] { 1, -1 })
             {
                 if (seen.Add((sign * p / g, q / g)))
                 {
@@ -173,13 +175,14 @@ public static class Algebra
         }
     }
 
-    private static List<long> Divisors(long n)
+    // the divisors (those up to a million and their partners: enough for the numbers of a worksheet)
+    private static List<BigInteger> Divisors(BigInteger n)
     {
-        n = Math.Abs(n);
-        var result = new List<long>();
-        for (long d = 1; d * d <= n && d < 100_000; d++)
+        n = BigInteger.Abs(n);
+        var result = new List<BigInteger>();
+        for (BigInteger d = 1; d * d <= n && d < 1_000_000; d++)
         {
-            if (n % d == 0)
+            if ((n % d).IsZero)
             {
                 result.Add(d);
                 if (d != n / d)
@@ -192,33 +195,23 @@ public static class Algebra
     }
 
     // the polynomial (whole coefficients, from x^0) divided by (qx − p), when it goes without remainder
-    private static List<long>? Divide(List<long> poly, long p, long q)
+    private static List<BigInteger>? Divide(List<BigInteger> poly, BigInteger p, BigInteger q)
     {
-        try
+        // from the highest: b(n−1) = a(n)/q, b(i−1) = (a(i) + p·b(i))/q
+        int n = poly.Count - 1;
+        var quotient = new BigInteger[n];
+        BigInteger carry = 0;
+        for (int i = n; i >= 1; i--)
         {
-            checked
+            BigInteger value = poly[i] + carry;
+            if (!(value % q).IsZero)
             {
-                // from the highest: b(n−1) = a(n)/q, b(i−1) = (a(i) + p·b(i))/q
-                int n = poly.Count - 1;
-                var quotient = new long[n];
-                long carry = 0;
-                for (int i = n; i >= 1; i--)
-                {
-                    long value = poly[i] + carry;
-                    if (value % q != 0)
-                    {
-                        return null;
-                    }
-                    quotient[i - 1] = value / q;
-                    carry = p * quotient[i - 1];
-                }
-                return poly[0] + carry == 0 ? [.. quotient] : null;
+                return null;
             }
+            quotient[i - 1] = value / q;
+            carry = p * quotient[i - 1];
         }
-        catch (OverflowException)
-        {
-            return null;
-        }
+        return (poly[0] + carry).IsZero ? [.. quotient] : null;
     }
 
     /// <summary>The vertex form of a quadratic term: a(x − d)² + e.</summary>

@@ -82,7 +82,8 @@ Wie in AsciiMath: `+ - * / ^`, Klammern, `:` für geteilt, `|x|` für den Betrag
 ## Grenzen (bisher)
 
 - Gleichungen lösen, Ableiten und Integrieren kommen in der nächsten Stufe (`solve`, `derive`, `integrate`).
-- Gerechnet wird mit Brüchen aus ganzen Zahlen (bis etwa 10¹⁸); was nicht exakt geht (sin 1, sehr große Zahlen), wird
-  eine Dezimalzahl mit der Genauigkeit von double.
+- Gerechnet wird mit Brüchen aus ganzen Zahlen beliebiger Größe (BigInteger): 2^100, (10^20 + 1) − 10^20 = 1 bleiben
+  exakt; nur eine Zahl mit mehr als einer Million Stellen ist ein Fehler. Was nicht exakt geht (sin 1, `N(…)`), wird eine
+  Dezimalzahl mit der Genauigkeit von double.
 - Wurzeln aus negativen Zahlen (gerade Wurzeln) sind ein Fehler; ungerade gehen: `root(3, -8)` = −2.
 - Variablen gelten als reell und, wo nötig, als positiv: √(x²) wird nicht zu |x|, x/x wird 1.

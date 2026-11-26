@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace GeoAnim.Cas;
 
 /// <summary>Powers of numbers (exact roots) and the functions: their known exact values, else their numbers.</summary>
@@ -7,8 +9,8 @@ internal static class Functions
     public static readonly string[] Names = ["sqrt", "root", "exp", "abs", "sin", "cos", "tan", "ln", "log"];
 
     /// <summary>
-    /// a^n for numbers: whole n exact (as long as it fits), roots exact as far as they go (√8 = 2√2, √(1/2) = √2/2,
-    /// ∛(−8) = −2), else a double.
+    /// a^n for numbers: whole n exact, roots exact as far as they go (√8 = 2√2, √(1/2) = √2/2, ∛(−8) = −2), else a
+    /// double.
     /// </summary>
     public static Expr NumberPower(Number a, Number n)
     {
@@ -20,47 +22,32 @@ internal static class Functions
         {
             return Expr.Of(a.Power(n.Numerator));
         }
-        long p = n.Numerator, q = n.Denominator;
+        BigInteger p = n.Numerator, q = n.Denominator;
         if (q > 12)
         {
             return Expr.Of(Number.Float(RealPower(a.Value, n.Value)));
         }
         // a^(p/q) = (a^p)^(1/q)
         Number ap = a.Power(p);
-        if (!ap.IsExact)
-        {
-            return Expr.Of(Number.Float(RealPower(a.Value, n.Value)));
-        }
         if (ap.IsNegative)
         {
-            if (q % 2 == 0)
+            if (q.IsEven)
             {
-                throw new FormatException(n.Denominator == 2 && n.Numerator == 1 ? $"sqrt({a}) is no real number." : $"({a})^({n}) is no real number.");
+                throw new FormatException(q == 2 && p.IsOne ? $"sqrt({a}) is no real number." : $"({a})^({n}) is no real number.");
             }
-            return Negated(NumberPower(-ap, Number.Of(1, q)));
+            return Negated(NumberPower(-ap, Number.Of(BigInteger.One, q)));
         }
         // (N/D)^(1/q) = (N·D^(q−1))^(1/q) / D
-        try
+        int k = (int)q;
+        (BigInteger outside, BigInteger inside) = Extract(ap.Numerator * BigInteger.Pow(ap.Denominator, k - 1), k);
+        // (made directly: Mul would work the root out again)
+        Number front = Number.Of(outside, ap.Denominator);
+        if (inside.IsOne)
         {
-            long m = checked(ap.Numerator * Number.Of(ap.Denominator).Power(q - 1).Numerator);
-            if (!Number.Of(ap.Denominator).Power(q - 1).IsExact)
-            {
-                throw new OverflowException();
-            }
-            (long outside, long inside) = Extract(m, (int)q);
-            // (made directly: Mul would work the root out again)
-            Number front = Number.Of(outside, ap.Denominator);
-            if (inside == 1)
-            {
-                return Expr.Of(front);
-            }
-            var root = new Power(Expr.Of(inside), Expr.Of(Number.Of(1, q)));
-            return front.IsOne ? root : new Product([Expr.Of(front), root]);
+            return Expr.Of(front);
         }
-        catch (OverflowException)
-        {
-            return Expr.Of(Number.Float(RealPower(a.Value, n.Value)));
-        }
+        var root = new Power(Expr.Of(Number.Of(inside)), Expr.Of(Number.Of(BigInteger.One, q)));
+        return front.IsOne ? root : new Product([Expr.Of(front), root]);
     }
 
     // −(c·root) made directly
@@ -71,20 +58,49 @@ internal static class Functions
         _ => new Product([Expr.MinusOne, e]),
     };
 
-    // m = outside^q · inside, with inside as small as it goes
-    private static (long Outside, long Inside) Extract(long m, int q)
+    // m = outside^q · inside, with inside as small as it goes (a whole q-th power at once, else the factors up to 100000)
+    private static (BigInteger Outside, BigInteger Inside) Extract(BigInteger m, int q)
     {
-        long outside = 1;
-        for (long f = 2; Math.Pow(f, q) <= m; f++)
+        BigInteger root = IntegerRoot(m, q);
+        if (BigInteger.Pow(root, q) == m)
         {
-            long fq = (long)Math.Round(Math.Pow(f, q));
-            while (m % fq == 0)
+            return (root, BigInteger.One);
+        }
+        BigInteger outside = BigInteger.One;
+        for (int f = 2; f <= 100_000; f++)
+        {
+            BigInteger fq = BigInteger.Pow(f, q);
+            if (fq > m)
+            {
+                break;
+            }
+            while ((m % fq).IsZero)
             {
                 m /= fq;
                 outside *= f;
             }
         }
         return (outside, m);
+    }
+
+    // the whole q-th root (rounded down), by Newton's method
+    private static BigInteger IntegerRoot(BigInteger m, int q)
+    {
+        if (m < 2)
+        {
+            return m;
+        }
+        // a start above the root: 2^(bits/q + 1)
+        BigInteger x = BigInteger.One << (int)(m.GetBitLength() / q + 1);
+        while (true)
+        {
+            BigInteger next = ((q - 1) * x + m / BigInteger.Pow(x, q - 1)) / q;
+            if (next >= x)
+            {
+                return x;
+            }
+            x = next;
+        }
     }
 
     /// <summary>A real power (also odd roots of negative numbers: (−8)^(1/3) = −2).</summary>
@@ -170,7 +186,7 @@ internal static class Functions
             case "log":
                 if (x is Num { Value.IsInteger: true, Value.Sign: > 0 } ten)
                 {
-                    long m = ten.Value.Numerator;
+                    BigInteger m = ten.Value.Numerator;
                     int zeros = 0;
                     while (m % 10 == 0)
                     {
@@ -213,7 +229,7 @@ internal static class Functions
         {
             // t in [0, 2)
             Number two = Number.Of(2);
-            long whole = (long)Math.Floor(t.Value / 2);
+            var whole = new BigInteger(Math.Floor(t.Value / 2));
             t -= Number.Of(whole) * two;
             if (t.CompareTo(Number.One) >= 0)
             {

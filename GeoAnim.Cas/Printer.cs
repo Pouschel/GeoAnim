@@ -69,17 +69,17 @@ public static class Printer
         }
 
         // 2^a · 5^b: a finite decimal
-        private static bool IsDecimalFraction(long d)
+        private static bool IsDecimalFraction(System.Numerics.BigInteger d)
         {
-            while (d % 2 == 0)
+            while ((d % 2).IsZero)
             {
                 d /= 2;
             }
-            while (d % 5 == 0)
+            while ((d % 5).IsZero)
             {
                 d /= 5;
             }
-            return d == 1;
+            return d.IsOne;
         }
 
         private string SumOf(Sum s)

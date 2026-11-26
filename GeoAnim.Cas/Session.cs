@@ -297,12 +297,8 @@ public sealed class Session(Func<string, Expr?> lookup)
                 }
                 fraction = text[dot..position];
             }
-            if (whole.Length + fraction.Length > 17)
-            {
-                return Number.Float(double.Parse(text[start..position], CultureInfo.InvariantCulture));
-            }
-            long n = long.Parse((whole.Length > 0 ? whole : "0") + fraction, CultureInfo.InvariantCulture);
-            return fraction.Length == 0 ? Number.Of(n) : Number.Of(n, (long)Math.Pow(10, fraction.Length)).AsDecimal();
+            var n = System.Numerics.BigInteger.Parse((whole.Length > 0 ? whole : "0") + fraction, CultureInfo.InvariantCulture);
+            return fraction.Length == 0 ? Number.Of(n) : Number.Of(n, System.Numerics.BigInteger.Pow(10, fraction.Length)).AsDecimal();
         }
 
         private Expr Name(string name)

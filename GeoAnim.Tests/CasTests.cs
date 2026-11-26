@@ -28,6 +28,13 @@ public class CasTests
     [InlineData("N(pi, 2)", "3,14")]
     [InlineData("N(1/3)", "0,3333333333")]
     [InlineData("N(2/4, 2)", "0,5")]
+    // beyond long: exact (BigInteger)
+    [InlineData("2^100", "1267650600228229401496703205376")]
+    [InlineData("(10^20 + 1) - 10^20", "1")]
+    [InlineData("1/3^40 * 3^40", "1")]
+    [InlineData("sqrt(2^101)", "1125899906842624 sqrt(2)")]
+    [InlineData("12345678901234567890 * 98765432109876543210", "1219326311370217952237463801111263526900")]
+    [InlineData("0.1 + 0.2", "0,3")]
     // terms as at school
     [InlineData("x + x^2 - 3x + 2", "x^2 - 2 x + 2")]
     [InlineData("-1x + 3", "-x + 3")]
@@ -98,6 +105,7 @@ public class CasTests
     [InlineData("1/0", "Division by 0")]
     [InlineData("sqrt(-4)", "no real number")]
     [InlineData("vertex(x^3)", "no quadratic")]
+    [InlineData("10^2000000", "million digits")]
     public void Errors(string term, string message) => Assert.Contains(message, Assert.ThrowsAny<Exception>(() => T(term)).Message);
 }
 
