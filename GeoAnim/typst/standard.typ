@@ -19,18 +19,37 @@
 // ------------------------------------------------------------------ settings
 
 #let text-font = ("STIX Two Text", "Libertinus Serif")   // STIX Two Text: as in the figures and formulas
-// the colours (book's "colors" changes them): numbers of chapters, sections and links; the lines of statements and of
-// definitions; the background of boxes
+// the colours (book's "colors" changes them): numbers of chapters, sections and links; the lines of the statements by
+// their kind (definitions green; theorems blue, lemmas and corollaries paler, as smaller theorems; axioms warm brown);
+// the background of boxes. rule-statement (from before) gives axioms, theorems, lemmas and corollaries one colour, as
+// long as none of them has its own
 #let default-colors = (
   accent: rgb("#1f4e8c"),
-  rule-statement: rgb("#9fb3cf"),
+  rule-statement: none,
   rule-definition: rgb("#8fbf9a"),
+  rule-axiom: auto,
+  rule-theorem: auto,
+  rule-lemma: auto,
+  rule-corollary: auto,
   fill-box: rgb("#f2f3f5"),
+)
+#let rule-palette = (
+  axiom: rgb("#c9a27a"),
+  theorem: rgb("#6f93c8"),
+  lemma: rgb("#9fb8dc"),
+  corollary: rgb("#b9c9e2"),
 )
 #let geo-colors = state("geo-colors", default-colors)
 
 // a colour of the book (inside "context")
 #let color-of(name) = geo-colors.get().at(name)
+
+// the line of a statement of this kind (inside "context"): its own colour, else rule-statement, else the palette's
+#let rule-of(kind) = {
+  let colors = geo-colors.get()
+  let own = colors.at("rule-" + kind, default: auto)
+  if own != auto { own } else if colors.at("rule-statement", default: none) != none { colors.at("rule-statement") } else { rule-palette.at(kind) }
+}
 
 // ------------------------------------------------------------------ the book
 
@@ -225,7 +244,7 @@
     body
   }
   if kind in ("axiom", "theorem", "lemma", "corollary") {
-    context block(width: 100%, above: 1.2em, below: 1.2em, inset: (left: 0.8em, y: 0.2em), stroke: (left: 1.5pt + color-of("rule-statement")), content)
+    context block(width: 100%, above: 1.2em, below: 1.2em, inset: (left: 0.8em, y: 0.2em), stroke: (left: 1.5pt + rule-of(kind)), content)
   } else if kind == "definition" {
     context block(width: 100%, above: 1.2em, below: 1.2em, inset: (left: 0.8em, y: 0.2em), stroke: (left: 1.5pt + color-of("rule-definition")), content)
   } else if kind == "merke" {

@@ -865,6 +865,22 @@ internal static partial class Program
                   border-left-color: #8fbf9a;
                 }
 
+                .statement-axiom {
+                  border-left-color: #c9a27a;
+                }
+
+                .statement-theorem {
+                  border-left-color: #6f93c8;
+                }
+
+                .statement-lemma {
+                  border-left-color: #9fb8dc;
+                }
+
+                .statement-corollary {
+                  border-left-color: #b9c9e2;
+                }
+
                 .statement-proof,
                 .statement-example,
                 .statement-remark {

@@ -362,9 +362,27 @@ svg.formula {
   background: #f4f5f7;
 }
 
+/* the line by the kind (as in the PDF): definitions green, theorems blue, lemmas and corollaries paler, axioms brown */
 .statement-definition {
   border-left-color: #8fbf9a;
   background: #f5faf6;
+}
+
+.statement-axiom {
+  border-left-color: #c9a27a;
+  background: #fbf8f4;
+}
+
+.statement-theorem {
+  border-left-color: #6f93c8;
+}
+
+.statement-lemma {
+  border-left-color: #9fb8dc;
+}
+
+.statement-corollary {
+  border-left-color: #b9c9e2;
 }
 
 /* proofs, examples and remarks: no box, only the label */
