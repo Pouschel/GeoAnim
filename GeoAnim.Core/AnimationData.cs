@@ -70,6 +70,16 @@ public sealed class AnimationData
     /// <summary>The same on the y axis.</summary>
     public double? AxesStepY { get; init; }
 
+    /// <summary>The units behind the numbers of the axes ("axes xunit cm yunit i"), or null.</summary>
+    public string? AxesUnitX { get; init; }
+
+    public string? AxesUnitY { get; init; }
+
+    /// <summary>The names at the ends of the axes ("axes names Re Im"), or null.</summary>
+    public string? AxesNameX { get; init; }
+
+    public string? AxesNameY { get; init; }
+
     /// <summary>The length of a unit in the book's figures in points ("print scale"; null: the book's).</summary>
     public double? PrintScale { get; init; }
 
@@ -120,6 +130,10 @@ public sealed class AnimationData
             AxesColor = AxesColor,
             AxesStepX = AxesStepX,
             AxesStepY = AxesStepY,
+            AxesUnitX = AxesUnitX,
+            AxesUnitY = AxesUnitY,
+            AxesNameX = AxesNameX,
+            AxesNameY = AxesNameY,
             PrintScale = PrintScale,
             PrintWidth = PrintWidth,
             Description = description,
@@ -173,6 +187,13 @@ public sealed class AnimationData
             {
                 json.WriteNumber("axesStepX", AxesStepX.Value);
                 json.WriteNumber("axesStepY", AxesStepY ?? AxesStepX.Value);
+            }
+            foreach ((string key, string? value) in new[] { ("axesUnitX", AxesUnitX), ("axesUnitY", AxesUnitY), ("axesNameX", AxesNameX), ("axesNameY", AxesNameY) })
+            {
+                if (value != null)
+                {
+                    json.WriteString(key, value);
+                }
             }
             if (PrintScale != null)
             {

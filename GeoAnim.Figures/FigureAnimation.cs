@@ -49,6 +49,15 @@ public sealed class FigureAnimation
 
     public double? AxesStepY { get; private init; }
 
+    /// <summary>The units behind the numbers of the axes and the names at their ends ("axes yunit i names Re Im"), or null.</summary>
+    public string? AxesUnitX { get; private init; }
+
+    public string? AxesUnitY { get; private init; }
+
+    public string? AxesNameX { get; private init; }
+
+    public string? AxesNameY { get; private init; }
+
     /// <summary>The length of a unit in print in points ("print scale" in the script), or null.</summary>
     public double? PrintScale { get; private init; }
 
@@ -115,6 +124,10 @@ public sealed class FigureAnimation
             AxesColor = root.TryGetProperty("axesColor", out JsonElement axesColor) ? axesColor.GetString() : null,
             AxesStepX = root.TryGetProperty("axesStepX", out JsonElement axesStepX) ? axesStepX.GetDouble() : null,
             AxesStepY = root.TryGetProperty("axesStepY", out JsonElement axesStepY) ? axesStepY.GetDouble() : null,
+            AxesUnitX = root.TryGetProperty("axesUnitX", out JsonElement axesUnitX) ? axesUnitX.GetString() : null,
+            AxesUnitY = root.TryGetProperty("axesUnitY", out JsonElement axesUnitY) ? axesUnitY.GetString() : null,
+            AxesNameX = root.TryGetProperty("axesNameX", out JsonElement axesNameX) ? axesNameX.GetString() : null,
+            AxesNameY = root.TryGetProperty("axesNameY", out JsonElement axesNameY) ? axesNameY.GetString() : null,
             PrintScale = root.TryGetProperty("printScale", out JsonElement printScale) ? printScale.GetDouble() : null,
             PrintWidth = root.TryGetProperty("printWidth", out JsonElement printWidth) ? printWidth.GetDouble() : null,
             Duration = root.GetProperty("duration").GetDouble(),

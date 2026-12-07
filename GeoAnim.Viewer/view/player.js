@@ -1240,7 +1240,11 @@
             continue
           }
           create('line', { x1: toX(x), y1: y0 - 4 * unit, x2: toX(x), y2: y0 + 4 * unit }, axes)
-          create('text', { x: toX(x), y: y0 + 20 * f * unit, 'text-anchor': 'middle' }, labels).textContent = formatNumber(x)
+          create('text', { x: toX(x), y: y0 + 20 * f * unit, 'text-anchor': 'middle' }, labels).textContent = axisNumber(x, animation.axesUnitX)
+        }
+        if (animation.axesNameX) {
+          // the name above the axis, before its arrow
+          create('text', { x: xEnd - 4 * f * unit, y: y0 - 10 * f * unit, 'text-anchor': 'end' }, labels).textContent = animation.axesNameX
         }
       }
       if (view.xmin <= 0 && view.xmax >= 0) {
@@ -1252,10 +1256,26 @@
             continue
           }
           create('line', { x1: x0 - 4 * unit, y1: toY(y), x2: x0 + 4 * unit, y2: toY(y) }, axes)
-          create('text', { x: x0 - 8 * f * unit, y: toY(y) + 5 * f * unit, 'text-anchor': 'end' }, labels).textContent = formatNumber(y)
+          create('text', { x: x0 - 8 * f * unit, y: toY(y) + 5 * f * unit, 'text-anchor': 'end' }, labels).textContent = axisNumber(y, animation.axesUnitY)
+        }
+        if (animation.axesNameY) {
+          // the name right of the axis, below its arrow
+          create('text', { x: x0 + 10 * f * unit, y: 14 * f * unit, 'text-anchor': 'start' }, labels).textContent = animation.axesNameY
         }
       }
     }
+  }
+
+  // a number of an axis with its unit: one letter as a factor (i, 2i, −i, 0,5i), a word with a space (2 cm), a sign
+  // right behind (90°)
+  const axisNumber = (n, unit) => {
+    if (!unit) {
+      return formatNumber(n)
+    }
+    if (unit.length === 1 && /\p{L}/u.test(unit)) {
+      return Math.abs(n - 1) < 1e-9 ? unit : Math.abs(n + 1) < 1e-9 ? '−' + unit : formatNumber(n) + unit
+    }
+    return formatNumber(n) + (/^\p{L}/u.test(unit) ? ' ' : '') + unit
   }
 
   // with a decimal comma: "0,25", "−1,5"

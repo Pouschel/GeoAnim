@@ -166,14 +166,29 @@ internal sealed partial class Parser
                 break;
             case "axes":
                 {
-                    // "axes size 18 color gray step 0.5 0.1": size of the numbers, colour of axes and numbers, distance of
-                    // ticks and numbers (on both axes, or x and y)
+                    // "axes size 18 color gray step 0.5 0.1 yunit i names Re Im": size of the numbers, colour of axes and
+                    // numbers, distance of ticks and numbers (on both axes, or x and y), a unit behind the numbers of an axis,
+                    // names at the ends of the axes
                     double? size = null, stepX = null, stepY = null;
                     Color? color = null;
-                    while (Current.Kind == TokenKind.Name && Current.Text is "size" or "color" or "step")
+                    string? unitX = null, unitY = null, nameX = null, nameY = null;
+                    while (Current.Kind == TokenKind.Name && Current.Text is "size" or "color" or "step" or "xunit" or "yunit" or "names")
                     {
                         string option = Next().Text;
-                        if (option == "size")
+                        if (option == "xunit")
+                        {
+                            unitX = AxisText("the unit of the x axis (a name or \"…\")");
+                        }
+                        else if (option == "yunit")
+                        {
+                            unitY = AxisText("the unit of the y axis (a name or \"…\")");
+                        }
+                        else if (option == "names")
+                        {
+                            nameX = AxisText("the names of the axes: names x y (names or \"…\")");
+                            nameY = AxisText("the name of the y axis");
+                        }
+                        else if (option == "size")
                         {
                             size = ExpectPositive("the size of the axes' numbers");
                         }
@@ -187,7 +202,7 @@ internal sealed partial class Parser
                             color = ExpectColor();
                         }
                     }
-                    statement = new AxesStatement(l, c, size, color, stepX, stepY);
+                    statement = new AxesStatement(l, c, size, color, stepX, stepY, unitX, unitY, nameX, nameY);
                 }
                 break;
             case "speed":
@@ -1166,6 +1181,17 @@ internal sealed partial class Parser
 
 
     // a text in quotes or the name of a text from "set"
+    // a name or a text in quotation marks ("°", "Re z")
+    private string AxisText(string what)
+    {
+        if (Current.Kind == TokenKind.String)
+        {
+            return ExpectText(what);
+        }
+        Token token = Next();
+        return token.Kind == TokenKind.Name ? token.Text : throw Error(token, $"Expected {what}.");
+    }
+
     private string ExpectText(string what)
     {
         Token token = Current;

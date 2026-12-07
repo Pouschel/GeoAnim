@@ -583,3 +583,17 @@ public sealed class InvisibleTests
         Assert.Contains("\"invisible\":true", ScriptCompiler.Compile(Script + "point R = 6 4 invisible\n").ToJson());
     }
 }
+
+public class AxisNumberTests
+{
+    [Theory]
+    [InlineData(2, null, "2")]
+    [InlineData(-1.5, null, "−1,5")]
+    [InlineData(1, "i", "i")]
+    [InlineData(-1, "i", "−i")]
+    [InlineData(2, "i", "2i")]
+    [InlineData(0.5, "i", "0,5i")]
+    [InlineData(1, "cm", "1 cm")]
+    [InlineData(90, "°", "90°")]
+    public void AxisNumbers(double n, string? unit, string expected) => Assert.Equal(expected, GeoAnim.Figures.FigureRenderer.AxisNumber(n, unit));
+}

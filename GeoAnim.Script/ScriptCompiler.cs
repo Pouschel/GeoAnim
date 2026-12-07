@@ -212,6 +212,10 @@ public static class ScriptCompiler
                     c.AxesColor = s.Color ?? c.AxesColor;
                     c.AxesStepX = s.StepX ?? c.AxesStepX;
                     c.AxesStepY = s.StepY ?? c.AxesStepY;
+                    c.AxesUnitX = s.UnitX ?? c.AxesUnitX;
+                    c.AxesUnitY = s.UnitY ?? c.AxesUnitY;
+                    c.AxesNameX = s.NameX ?? c.AxesNameX;
+                    c.AxesNameY = s.NameY ?? c.AxesNameY;
                     break;
                 case DefaultStatement s:
                     foreach (string kind in s.Kinds.Count == 0 ? [""] : s.Kinds)

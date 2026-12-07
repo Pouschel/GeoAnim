@@ -75,6 +75,25 @@ public static partial class FigureRenderer
     // baseline and below, and the box of its ink
     private sealed record TextLayout(string Markup, string HaloSource, double Width, int Lines, double Top, double Bottom);
 
+    // a number of an axis with its unit: one letter as a factor (i, 2i, −i, 0,5i), a word with a space (2 cm), a sign
+    // right behind (90°)
+    internal static string AxisNumber(double n, string? unit)
+    {
+        if (unit == null)
+        {
+            return AxisFormat(n);
+        }
+        if (unit.Length == 1 && char.IsLetter(unit[0]))
+        {
+            return Math.Abs(n - 1) < 1e-9 ? unit : Math.Abs(n + 1) < 1e-9 ? "−" + unit : AxisFormat(n) + unit;
+        }
+        return AxisFormat(n) + (char.IsLetter(unit[0]) ? " " : "") + unit;
+    }
+
+    // with a decimal comma: "0,25", "−1,5"
+    private static string AxisFormat(double n) =>
+        (Math.Round(n * 1000000) / 1000000 + 0.0).ToString(CultureInfo.InvariantCulture).Replace("-", "−").Replace('.', ',');
+
     // a picture of the part "view" of the plane; drawn is only what lies in the script's view ("area")
     private sealed partial class Scene(FigureAnimation animation, FigureStyle style, View view, View scriptView)
     {
@@ -934,7 +953,7 @@ public static partial class FigureRenderer
             void Label(string text, double x, double y, string anchor)
             {
                 double width = FigureFonts.Width(text, size * unit, false, false);
-                double left = anchor == "middle" ? x - width / 2 : x - width;
+                double left = anchor == "middle" ? x - width / 2 : anchor == "start" ? x : x - width;
                 labels.Append("<path d=\"").Append(FigureFonts.Outline(text, left, y, size * unit, false, false)).Append("\"/>");
             }
             if (area.YMin <= 0 && area.YMax >= 0)
@@ -950,7 +969,12 @@ public static partial class FigureRenderer
                         continue;
                     }
                     decor.Append("<path d=\"M").Append(N(ToX(x))).Append(' ').Append(N(y0 - 4 * unit)).Append('V').Append(N(y0 + 4 * unit)).Append("\"/>");
-                    Label(FormatNumber(x), ToX(x), y0 + 20 * f * unit, "middle");
+                    Label(FigureRenderer.AxisNumber(x, animation.AxesUnitX), ToX(x), y0 + 20 * f * unit, "middle");
+                }
+                if (animation.AxesNameX is { } name)
+                {
+                    // the name above the axis, before its arrow
+                    Label(name, xEnd - 4 * f * unit, y0 - 10 * f * unit, "end");
                 }
             }
             if (area.XMin <= 0 && area.XMax >= 0)
@@ -966,7 +990,12 @@ public static partial class FigureRenderer
                         continue;
                     }
                     decor.Append("<path d=\"M").Append(N(x0 - 4 * unit)).Append(' ').Append(N(ToY(y))).Append('H').Append(N(x0 + 4 * unit)).Append("\"/>");
-                    Label(FormatNumber(y), x0 - 8 * f * unit, ToY(y) + 5 * f * unit, "end");
+                    Label(FigureRenderer.AxisNumber(y, animation.AxesUnitY), x0 - 8 * f * unit, ToY(y) + 5 * f * unit, "end");
+                }
+                if (animation.AxesNameY is { } name)
+                {
+                    // the name right of the axis, below its arrow
+                    Label(name, x0 + 10 * f * unit, yEnd + 14 * f * unit, "start");
                 }
             }
             decor.Append("</g><g fill=\"").Append(color).Append("\">").Append(labels).Append("</g>");

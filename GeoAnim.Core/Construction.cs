@@ -108,6 +108,18 @@ public sealed class Construction
     /// <summary>The same on the y axis.</summary>
     public double? AxesStepY { get; set; }
 
+    /// <summary>A unit behind the numbers of the x axis ("axes xunit cm"), or null.</summary>
+    public string? AxesUnitX { get; set; }
+
+    /// <summary>A unit behind the numbers of the y axis ("axes yunit i": i, 2i, −i), or null.</summary>
+    public string? AxesUnitY { get; set; }
+
+    /// <summary>The name at the end of the x axis ("axes names Re Im"), or null.</summary>
+    public string? AxesNameX { get; set; }
+
+    /// <summary>The name at the end of the y axis, or null.</summary>
+    public string? AxesNameY { get; set; }
+
     /// <summary>The length of a unit in the book's figures in points ("print scale"; null: the book's).</summary>
     public double? PrintScale { get; set; }
 
@@ -1083,6 +1095,10 @@ public sealed class Construction
             AxesColor = AxesColor,
             AxesStepX = AxesStepX,
             AxesStepY = AxesStepY,
+            AxesUnitX = AxesUnitX,
+            AxesUnitY = AxesUnitY,
+            AxesNameX = AxesNameX,
+            AxesNameY = AxesNameY,
             PrintScale = PrintScale,
             PrintWidth = PrintWidth,
             Description = Description,

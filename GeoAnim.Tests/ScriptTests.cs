@@ -1305,6 +1305,16 @@ public class ScriptTests
     }
 
     [Fact]
+    public void AxesHaveUnitsAndNames()
+    {
+        string json = ScriptCompiler.Compile("axes yunit i xunit \"cm\" names Re Im\npoint A = 1 1\n").ToJson();
+        Assert.Contains("\"axesUnitX\":\"cm\",\"axesUnitY\":\"i\",\"axesNameX\":\"Re\",\"axesNameY\":\"Im\"", json);
+        // without: as before, no names
+        Assert.DoesNotContain("axesName", ScriptCompiler.Compile("axes\npoint A = 1 1\n").ToJson());
+        Assert.Throws<ScriptError>(() => ScriptCompiler.Compile("axes names Re\n"));
+    }
+
+    [Fact]
     public void AxesHaveTheirStepsAsGiven()
     {
         string json = ScriptCompiler.Compile("view x -1.2 .. 1.2 y -1.2 .. 1.2\naxes step 0.2\npoint A = 1 1\n").ToJson();
