@@ -77,7 +77,9 @@ Alle Objekte: `art name = Definition Optionen…`. Vor dem ersten `step` gehöre
 | `point X = copy P` | freier Punkt an der Stelle, an der P gerade ist |
 | `point D = use datei A B …` | Ergebnis einer anderen Datei (siehe [`use`](#dateien)) |
 
-**Optionen:** `color` `size` `label` `nolabel` `labelsize` `shift` (`offset` veraltet), *Zeichnen*.
+**Optionen:** `color` `size` `nodot` `label` `nolabel` `labelsize` `shift` (`offset` veraltet), *Zeichnen*.
+
+**Nur die Beschriftung** (`nodot`): Der Punkt selbst wird nicht gezeichnet, seine Beschriftung schon – ein Platz für einen Namen an einem Kreis oder einer Linie, ohne eigenen Text und Hilfspunkt: `point kk = on k at 35 nodot label "$k$" labeldir NE`. (Strecken, Strahlen und Geraden haben eine eigene Beschriftung: `segment MK = M K label "$r$"`, verschoben mit `labelpos` und `shift`.)
 
 ### `segment`, `ray`, `line` – Strecke, Strahl, Gerade
 
@@ -247,6 +249,7 @@ Aktionen stehen in einem Schritt und laufen nacheinander. Die Optionen *Ablauf* 
 | `color` | Farbe | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | |
 | `width` | n (pt) | | ✓ | ✓ | ✓ | ✓ | ✓ | | |
 | `size` | n (pt): Radius bzw. Schriftgröße | ✓ | | | | | | ✓ | |
+| `nodot` | – der Punkt ohne seinen Punkt: nur die Beschriftung | ✓ | | | | | | | |
 | `fill` | Farbe oder – (eigene Farbe) | | | | ✓ | ✓ | ✓ | | |
 | `opacity` | 0 … 1 (Füllung) | | | | ✓ | ✓ | ✓ | | |
 | `label` | `"…"` oder `set`-Name | ✓ | ✓ | ✓ | | | ✓ | | |
@@ -296,4 +299,4 @@ Aktionen stehen in einem Schritt und laufen nacheinander. Die Optionen *Ablauf* 
 
 Diese Wörter können keine Namen sein (`foci` und `sum` der Ellipse, `side` und `opposite` der Halbebene dagegen schon, sie gelten nur dort):
 
-`title` `description` `info` `keyword` `view` `background` `grid` `axes` `speed` `var` `default` `include` `input` `output` `use` `draw` `steps` `copy` `set` `step` `textstep` `point` `segment` `line` `ray` `circle` `ellipse` `arc` `sector` `polygon` `halfplane` `angle` `text` `number` `length` `degrees` `area` `perimeter` `show` `hide` `all` `highlight` `unhighlight` `keep` `move` `rotate` `reflect` `along` `around` `across` `in` `by` `pause` `together` `end` `midpoint` `intersect` `parallel` `perpendicular` `center` `through` `radius` `at` `from` `to` `on` `x` `y` `below` `gap` `align` `left` `right` `duration` `color` `width` `fill` `opacity` `size` `labelsize` `labelpos` `labeldir` `labelgap` `label` `nolabel` `hidden` `invisible` `offset` `shift` `arrow` `start` `both` `straight` `back` `front` `halo` `clockwise` `linear` `ease` `easein` `easeout` `easeinout`
+`title` `description` `info` `keyword` `view` `background` `grid` `axes` `speed` `var` `default` `include` `input` `output` `use` `draw` `steps` `copy` `set` `step` `textstep` `point` `segment` `line` `ray` `circle` `ellipse` `arc` `sector` `polygon` `halfplane` `angle` `text` `number` `length` `degrees` `area` `perimeter` `show` `hide` `all` `highlight` `unhighlight` `keep` `move` `rotate` `reflect` `along` `around` `across` `in` `by` `pause` `together` `end` `midpoint` `intersect` `parallel` `perpendicular` `center` `through` `radius` `at` `from` `to` `on` `x` `y` `below` `gap` `align` `left` `right` `duration` `color` `width` `fill` `opacity` `size` `labelsize` `labelpos` `labeldir` `labelgap` `label` `nolabel` `nodot` `hidden` `invisible` `offset` `shift` `arrow` `start` `both` `straight` `back` `front` `halo` `clockwise` `linear` `ease` `easein` `easeout` `easeinout`

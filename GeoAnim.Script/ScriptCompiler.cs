@@ -1025,6 +1025,8 @@ public static class ScriptCompiler
                     "hidden" or "invisible" => "draw",
                     "linear" or "ease" or "easein" or "easeout" or "easeinout" => allowed.Contains("draw") ? "draw" : "easing",
                     "nolabel" => "label",
+                    // a point without its dot (only its label: a place for a text on a circle, a line …)
+                    "nodot" => "size",
                     "back" or "front" => "stacking",
                     _ => option.Name,
                 };
@@ -1045,6 +1047,7 @@ public static class ScriptCompiler
                     "fill" => options with { Fill = (Color?)option.Value, Filled = true },
                     "opacity" => options with { FillOpacity = (double)option.Value! },
                     "size" => options with { Size = (double)option.Value! },
+                    "nodot" => options with { Size = 0 },
                     "labelsize" => options with { LabelSize = (double)option.Value! },
                     "radius" => options with { Radius = (double)option.Value! },
                     "labelpos" => options with { LabelPosition = (double)option.Value! },

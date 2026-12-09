@@ -1305,6 +1305,16 @@ public class ScriptTests
     }
 
     [Fact]
+    public void APointWithoutItsDot()
+    {
+        // nodot: the dot of radius 0 (not drawn), the label stays
+        string json = ScriptCompiler.Compile("point M = 0 0\ncircle k = center M radius 1\npoint P = on k at 35 nodot label \"$k$\" labeldir NE\n").ToJson();
+        Assert.Contains("\"r\":[[0,0,", json);
+        Assert.Contains("$k$", json);
+        Assert.Throws<ScriptError>(() => ScriptCompiler.Compile("point M = 0 0\nsegment s = M M nodot\n"));
+    }
+
+    [Fact]
     public void AxesHaveUnitsAndNames()
     {
         string json = ScriptCompiler.Compile("axes yunit i xunit \"cm\" names Re Im\npoint A = 1 1\n").ToJson();
