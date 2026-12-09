@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
 using Jint;
 using Jint.Native;
@@ -14,7 +16,9 @@ public sealed record Formula(double X, double Y, double Width, double Height, st
 
 /// <summary>
 /// Turns AsciiMath into SVG with MathJax, which runs in the JavaScript engine Jint. The engine starts with the first
-/// formula (under a second) and is kept; results are cached. Thread-safe.
+/// formula (under a second) and is kept; results are cached, in memory and on disk (<see cref="CacheFolder"/>: setting a
+/// formula takes MathJax in Jint some 15 ms, a book has thousands; read again from disk it takes almost nothing).
+/// Thread-safe.
 /// </summary>
 public static partial class MathRenderer
 {
@@ -24,6 +28,24 @@ public static partial class MathRenderer
     private static readonly List<JsValue> Timers = new();
     private static Engine? engine;
 
+    /// <summary>
+    /// The folder of the formulas set before, also by earlier runs (one file each, named by a SHA-256 of the formula and
+    /// of the version of MathJax and its settings – a size is not part of it: SVG scales); null: none. Default: the
+    /// environment variable GEOANIM_FORMULA_CACHE ("off": none), else "geoanim-formulas" in the system's temporary folder.
+    /// </summary>
+    public static string? CacheFolder { get; set; } = Environment.GetEnvironmentVariable("GEOANIM_FORMULA_CACHE") switch
+    {
+        "off" => null,
+        { Length: > 0 } folder => folder,
+        _ => Path.Combine(Path.GetTempPath(), "geoanim-formulas"),
+    };
+
+    // what makes a formula's SVG: the files of MathJax (their names and sizes), the settings in Start, the cleaning up
+    // after it (DataAttribute) – change Settings when changing those
+    private const string Settings = "asciimath displaystyle false; mathjax-stix2; fontCache none; no data attributes; 1";
+
+    private static string? version;
+
     /// <summary>The formula as SVG; throws <see cref="FormatException"/> if MathJax cannot render it.</summary>
     public static Formula Render(string asciiMath)
     {
@@ -32,6 +54,12 @@ public static partial class MathRenderer
             if (Cache.TryGetValue(asciiMath, out Formula? cached))
             {
                 return cached;
+            }
+            string? file = CacheFile(asciiMath);
+            if (file != null && ReadCached(file) is { } stored)
+            {
+                Cache[asciiMath] = stored;
+                return stored;
             }
             Engine js = engine ??= Start();
             js.SetValue("formula", asciiMath);
@@ -56,7 +84,68 @@ public static partial class MathRenderer
             string svgContent = DataAttribute().Replace(result.Get("svg").AsString(), string.Empty);
             var formula = new Formula(box[0], box[1], box[2], box[3], svgContent);
             Cache[asciiMath] = formula;
+            if (file != null)
+            {
+                WriteCached(file, formula);
+            }
             return formula;
+        }
+    }
+
+    // the file of a formula in the cache (folder/ab/abcdef….svgf), null without a cache
+    private static string? CacheFile(string asciiMath)
+    {
+        if (CacheFolder == null)
+        {
+            return null;
+        }
+        version ??= Version();
+        string hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(version + "\n" + asciiMath)));
+        return Path.Combine(CacheFolder, hash[..2], hash + ".svgf");
+    }
+
+    // the version of MathJax with its settings: its files' names and sizes, and Settings
+    private static string Version()
+    {
+        var text = new StringBuilder(Settings);
+        foreach (string name in Assembly.GetManifestResourceNames().Order(StringComparer.Ordinal))
+        {
+            using Stream? stream = Assembly.GetManifestResourceStream(name);
+            text.Append('\n').Append(name).Append(' ').Append(stream?.Length ?? 0);
+        }
+        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text.ToString())))[..16];
+    }
+
+    // "x y width height" in the first line, then the SVG; null if it is not there or cannot be read
+    private static Formula? ReadCached(string file)
+    {
+        try
+        {
+            string text = File.ReadAllText(file, Encoding.UTF8);
+            int end = text.IndexOf('\n');
+            double[] box = end < 0 ? [] : text[..end].Split(' ').Select(v => double.Parse(v, CultureInfo.InvariantCulture)).ToArray();
+            return box.Length == 4 ? new Formula(box[0], box[1], box[2], box[3], text[(end + 1)..]) : null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or FormatException)
+        {
+            return null;
+        }
+    }
+
+    // written to a file of its own first, then moved: another run reading at the same time sees all or nothing
+    private static void WriteCached(string file, Formula formula)
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            string temporary = file + "." + Environment.ProcessId + ".tmp";
+            string box = string.Join(' ', new[] { formula.X, formula.Y, formula.Width, formula.Height }.Select(v => v.ToString("R", CultureInfo.InvariantCulture)));
+            File.WriteAllText(temporary, box + "\n" + formula.Svg, new UTF8Encoding(false));
+            File.Move(temporary, file, overwrite: true);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // (no cache then: the formula is set again next time)
         }
     }
 

@@ -59,4 +59,27 @@ public class FormulaTests
         Assert.Contains("no closing $", Assert.Throws<ScriptError>(() => ScriptCompiler.Compile("point A = 0 0 label \"$A\"")).Message);
         Assert.Contains("no closing $", Assert.Throws<ScriptError>(() => ScriptCompiler.Compile("title Preis 5$")).Message);
     }
+
+    [Fact]
+    public void FormulasAreKeptOnDisk()
+    {
+        string? before = MathRenderer.CacheFolder;
+        string folder = Path.Combine(Path.GetTempPath(), "geoanim-formulas-test-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            MathRenderer.CacheFolder = folder;
+            // (a formula no other test sets: not yet in memory)
+            Formula formula = MathRenderer.Render("x^2 + 17/43 y_" + Guid.NewGuid().ToString("N")[..6]);
+            // (other tests may set formulas at the same time: among the files, one with this one)
+            string[] text = Directory.GetFiles(folder, "*.svgf", SearchOption.AllDirectories)
+                .Select(f => File.ReadAllText(f).Split('\n', 2))
+                .Single(t => t.Length == 2 && t[1] == formula.Svg);
+            Assert.Equal(4, text[0].Split(' ').Length);
+        }
+        finally
+        {
+            MathRenderer.CacheFolder = before;
+            Directory.Delete(folder, recursive: true);
+        }
+    }
 }

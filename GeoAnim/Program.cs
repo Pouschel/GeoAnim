@@ -62,11 +62,22 @@ internal static partial class Program
               HTML file to check them (file-U.html).
           geoanim daemon
               Compiles for an editor (the VS Code extension): JSON requests on standard input, answers on standard output.
+
+          Formulas once set are kept on disk and taken from there the next time (much faster): in "geoanim-formulas" in
+          the system's temporary folder, else in the folder of the environment variable GEOANIM_FORMULA_CACHE or of
+          -formulacache <folder> (with every command; "off": none).
         """;
 
     private static int Main(string[] args)
     {
         Console.OutputEncoding = Encoding.UTF8;
+        // "-formulacache <folder>" (or "off"), for every command: where the formulas set before are kept
+        int cache = Array.FindIndex(args, a => a is "-formulacache" or "--formulacache");
+        if (cache >= 0 && cache + 1 < args.Length)
+        {
+            GeoAnim.Formulas.MathRenderer.CacheFolder = args[cache + 1] == "off" ? null : args[cache + 1];
+            args = [.. args.Take(cache), .. args.Skip(cache + 2)];
+        }
         if (args.Length == 1 && args[0] == "daemon")
         {
             Console.InputEncoding = Encoding.UTF8;
