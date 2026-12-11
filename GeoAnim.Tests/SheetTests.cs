@@ -1,4 +1,4 @@
-using GeoAnim.Cli;
+﻿using GeoAnim.Cli;
 using GeoAnim.Viewer;
 
 namespace GeoAnim.Tests;
@@ -181,6 +181,15 @@ public sealed class SheetTests : IDisposable
             Assert.Equal(3, right + wrong);
             Assert.True(right >= 1 && wrong >= 1);
         }
+    }
+
+    [Fact]
+    public void ACommentAfterAValueMayHaveCommasAndQuotes()
+    {
+        MarkdownPage page = MarkdownPage.Parse("---\ntype: test\n---\n\n::: let\nart = \"Sterne\"   # \"Sterne\", \"alle\" oder Namen\nsprache = C#, \"F# und #\"  # zwei\n:::\n\n{{art}}; {{sprache}}; {{sprache[2]}}\n",
+            variant: new SheetVariant("", true));
+        Assert.Empty(page.Errors);
+        Assert.Contains("Sterne; C#, F# und #; F# und #", Text(page.Html));
     }
 
     [Fact]

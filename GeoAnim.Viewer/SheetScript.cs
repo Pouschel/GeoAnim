@@ -386,8 +386,8 @@ internal sealed partial class SheetScript
     {
         for (int i = 0; i < body.Length; i++)
         {
-            string line = body[i].Trim();
-            if (line.Length == 0 || line.StartsWith('#'))
+            string line = WithoutComment(body[i]).Trim();
+            if (line.Length == 0)
             {
                 continue;
             }
@@ -491,6 +491,25 @@ internal sealed partial class SheetScript
         }
         List<Value> items = ListOf(definition);
         return items.Count == 1 ? items[0] : Value.Of(items);
+    }
+
+    // the line without its comment: "# …" at the start or after a space, not in quotes ("C#" and "a#b" stay); before
+    // anything else, so that a comma in the comment does not make a list
+    private static string WithoutComment(string line)
+    {
+        bool quoted = false;
+        for (int i = 0; i < line.Length; i++)
+        {
+            if (line[i] == '"')
+            {
+                quoted = !quoted;
+            }
+            else if (!quoted && line[i] == '#' && (i == 0 || char.IsWhiteSpace(line[i - 1])))
+            {
+                return line[..i];
+            }
+        }
+        return line;
     }
 
     // a list: "a, b, c" (each an expression, a word or text in quotes)
