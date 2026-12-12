@@ -10,9 +10,10 @@ namespace GeoAnim.Viewer;
 /// <summary>
 /// A keyword of a page: its term (the name in the keyword index), its word forms and the place it leads to (the id of
 /// an element on the page; null: the page itself) – from the front matter ("keywords: [Punkt/e/en]"), a term in bold or
-/// italics ("**Strahl**{kw=/s/en}"), a heading or a statement ("{kw=Strecke/n}").
+/// italics ("**Strahl**{kw=/s/en}"), a heading or a statement ("{kw=Strecke/n}"). <paramref name="Index"/>: how it stands
+/// in the keyword index of the printed book ("{kw=… idx=Winkel, rechter}"); null: from the term (see KeywordIndex).
 /// </summary>
-public sealed record PageKeywordDefinition(string Term, IReadOnlyList<string> Forms, string? Anchor, int Line, int Column);
+public sealed record PageKeywordDefinition(string Term, IReadOnlyList<string> Forms, string? Anchor, int Line, int Column, string? Index = null);
 
 /// <summary>A keyword of another page of the book: where it leads (address relative to the page) and that page's title.</summary>
 public sealed record KeywordLink(string Href, string Title);
@@ -57,6 +58,13 @@ public sealed partial class MarkdownPage
             }
             string value = (properties[index].Value ?? "").Trim();
             properties.RemoveAt(index);
+            // "idx=Winkel, rechter": its entry in the keyword index
+            int indexEntry = properties.FindIndex(p => p.Key == "idx");
+            string? entry = indexEntry < 0 ? null : (properties[indexEntry].Value ?? "").Trim();
+            if (indexEntry >= 0)
+            {
+                properties.RemoveAt(indexEntry);
+            }
             (int line, int column) = locate(element.Span.Start);
             string word = element switch
             {
@@ -71,7 +79,7 @@ public sealed partial class MarkdownPage
                 (string term, List<string> forms) = KeywordForms(word, value);
                 attributes.Id ??= UniqueId("kw-" + StepName(term), ids);
                 ids.Add(attributes.Id);
-                found.Add(new PageKeywordDefinition(term, forms, attributes.Id, line, column));
+                found.Add(new PageKeywordDefinition(term, forms, attributes.Id, line, column, string.IsNullOrEmpty(entry) ? null : entry));
             }
             catch (GeoException e)
             {
@@ -202,6 +210,41 @@ public sealed partial class MarkdownPage
         }
         return (term, forms.Distinct(StringComparer.Ordinal).ToList());
     }
+
+    /// <summary>
+    /// The entry of a keyword in the keyword index: its "idx", else the term – one with a single noun (a word with a capital
+    /// letter) that is not its first word under that noun, the words before it as after an article "ein" (from its forms:
+    /// "rechte/r/n Winkel" → "Winkel, rechter"; "gleichseitige/s/n Dreieck" → "Dreieck, gleichseitiges"; a feminine noun
+    /// by its ending as written: "parallele/n Gerade/n" → "Gerade, parallele"); "Satz des
+    /// Pythagoras" (two nouns) and "Winkel im Kreis" (the noun first) as written. Head: the part before the comma (the
+    /// index puts entries of the same head together), Sub: the rest (null: none).
+    /// </summary>
+    public static (string Head, string? Sub) KeywordIndexEntry(string term, string? index, IReadOnlyList<string>? forms = null)
+    {
+        string written = index ?? term;
+        if (index == null)
+        {
+            string[] words = term.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            int[] nouns = Enumerable.Range(0, words.Length).Where(i => words[i].Any(char.IsUpper)).ToArray();
+            if (words.Length > 1 && nouns.Length == 1 && nouns[0] > 0)
+            {
+                int noun = nouns[0];
+                List<string[]> written2 = (forms ?? []).Select(f => f.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+                    .Where(f => f.Length == words.Length).ToList();
+                // a feminine noun (by its ending) keeps the words as they are ("parallele Gerade" – "paralleler Geraden" is
+                // another case); else the form with "s" (neuter), then with "r" (masculine), if there is one
+                bool feminine = FeminineEnding().IsMatch(words[noun]);
+                string Strong(int i) => feminine ? words[i]
+                    : new[] { "s", "r" }.Select(e => words[i] + e).FirstOrDefault(w => written2.Any(f => f[i] == w)) ?? words[i];
+                written = string.Join(" ", words[noun..]) + ", " + string.Join(" ", Enumerable.Range(0, noun).Select(Strong));
+            }
+        }
+        int comma = written.IndexOf(',');
+        return comma < 0 ? (written.Trim(), null) : (written[..comma].Trim(), written[(comma + 1)..].Trim() is { Length: > 0 } sub ? sub : null);
+    }
+
+    [GeneratedRegex(@"(e|ung|heit|keit|ion|ität|schaft|ie|ik|ei|in|ur)$")]
+    private static partial Regex FeminineEnding();
 
     private static string UniqueId(string id, HashSet<string> taken)
     {

@@ -157,6 +157,11 @@ internal static partial class Program
 
         private readonly List<WebLink> webLinks = new();
 
+        // the keywords of the pages (for the keyword index) and the links to them in the text, each with its number
+        // (label <kwm-N>), the page and place it leads to and the word form linked
+        private readonly List<(TypstPage Page, PageKeywordDefinition Definition)> keywords = new();
+        private readonly List<(int Number, TypstPage Target, string? Anchor, string Form)> keywordLinks = new();
+
         // the titles of the pages (a chapter's introduction gives the chapter's)
         private readonly Dictionary<string, string> titles = new(StringComparer.Ordinal);
 
@@ -211,6 +216,7 @@ internal static partial class Program
                 }
                 string title = HtmlExporter.PlainText(page.Title ?? DisplayName(Path.GetFileName(entry.Relative)[..^".geo.md".Length]));
                 titles[entry.Source] = title;
+                keywords.AddRange(page.KeywordDefinitions.Select(d => (entry, d)));
                 pages[entry.File] = "#import \"../style.typ\": *\n\n" + Convert(page, entry, book, title, progress);
             }
             WriteProject(output, book, pages);
@@ -560,6 +566,14 @@ internal static partial class Program
             string? anchor = hash < 0 || hash == href.Length - 1 ? null : href[(hash + 1)..];
             TypstPage? target = path.Length == 0 ? context.Page
                 : context.Book.FirstOrDefault(p => string.Equals(p.FullPath, Path.GetFullPath(Path.Combine(Path.GetDirectoryName(context.Page.FullPath)!, path)), StringComparison.OrdinalIgnoreCase));
+            if (target != null && link.ClassList.Contains("keyword"))
+            {
+                // a link to a keyword: the keyword index gives its page
+                int number = keywordLinks.Count + 1;
+                string form = (link.GetAttribute("title") ?? "").Split(" – ")[0];
+                keywordLinks.Add((number, target, anchor, form));
+                return "#link(<" + LabelOf(target, anchor) + ">)[" + content + "]#metadata(none)<kwm-" + number.ToString(CultureInfo.InvariantCulture) + ">";
+            }
             if (target != null)
             {
                 return "#link(<" + LabelOf(target, anchor) + ">)[" + content + "]";
@@ -842,6 +856,81 @@ internal static partial class Program
             return list.Append("))\n").ToString();
         }
 
+        // an entry of the keyword index: the places that explain it (labels) and the links to it
+        private sealed class IndexEntry
+        {
+            public List<string> Main { get; } = new();
+            public List<string> Others { get; } = new();
+            public SortedDictionary<string, (string Sub, IndexEntry Entry)> Subs { get; } = new(StringComparer.Ordinal);
+        }
+
+        // the order of the index: small letters, umlauts as their vowels, ß as ss; the text itself after that
+        private static string SortKey(string text) => text.ToLowerInvariant().Replace("ä", "a").Replace("ö", "o").Replace("ü", "u")
+            .Replace("ß", "ss") + "\u0001" + text;
+
+        // the keyword index at the end of the book: the terms under their first letters, each with its place (the keyword)
+        // and the links to it in the text; "Winkel, rechter" under "Winkel"
+        private string KeywordIndex()
+        {
+            var heads = new SortedDictionary<string, (string Head, IndexEntry Entry)>(StringComparer.Ordinal);
+            // a term on two pages: the first in the book (the one links lead to)
+            var first = new Dictionary<string, IndexEntry>(StringComparer.Ordinal);
+            var byPlace = new List<(TypstPage Page, PageKeywordDefinition Definition, IndexEntry Entry)>();
+            foreach ((TypstPage page, PageKeywordDefinition definition) in keywords)
+            {
+                if (first.ContainsKey(definition.Term))
+                {
+                    continue;
+                }
+                (string head, string? sub) = MarkdownPage.KeywordIndexEntry(definition.Term, definition.Index, definition.Forms);
+                string headKey = SortKey(head);
+                if (!heads.TryGetValue(headKey, out var headEntry))
+                {
+                    headEntry = (head, new IndexEntry());
+                    heads[headKey] = headEntry;
+                }
+                IndexEntry entry = headEntry.Entry;
+                if (sub != null)
+                {
+                    string subKey = SortKey(sub);
+                    if (!entry.Subs.TryGetValue(subKey, out var subEntry))
+                    {
+                        subEntry = (sub, new IndexEntry());
+                        entry.Subs[subKey] = subEntry;
+                    }
+                    entry = subEntry.Entry;
+                }
+                entry.Main.Add(LabelOf(page, definition.Anchor));
+                first[definition.Term] = entry;
+                byPlace.Add((page, definition, entry));
+            }
+            foreach ((int number, TypstPage target, string? anchor, string form) in keywordLinks)
+            {
+                var place = byPlace.FirstOrDefault(p => p.Page == target && p.Definition.Anchor == anchor
+                    && (anchor != null || p.Definition.Forms.Contains(form)));
+                place.Entry?.Others.Add("kwm-" + number.ToString(CultureInfo.InvariantCulture));
+            }
+            string Labels(List<string> labels) => "(" + string.Concat(labels.Select(l => "<" + l + ">, ")) + ")";
+            string Entry(string term, IndexEntry entry) =>
+                "(term: [" + Escape(term) + "], main: " + Labels(entry.Main) + ", others: " + Labels(entry.Others);
+            var index = new StringBuilder("#keyword-index(letters: (\n");
+            foreach (var letter in heads.GroupBy(h => h.Key[0] is char c && char.IsLetter(c) ? char.ToUpperInvariant(c).ToString() : "#"))
+            {
+                index.Append("  (letter: ").Append(String(letter.Key)).Append(", entries: (\n");
+                foreach ((string head, IndexEntry entry) in letter.Select(h => h.Value))
+                {
+                    index.Append("    ").Append(Entry(head, entry)).Append(", subs: (");
+                    foreach ((string sub, IndexEntry subEntry) in entry.Subs.Values)
+                    {
+                        index.Append("\n      ").Append(Entry(sub, subEntry)).Append("),");
+                    }
+                    index.Append(")),\n");
+                }
+                index.Append("  )),\n");
+            }
+            return index.Append("))\n").ToString();
+        }
+
         // the page on the web with all links by their numbers (#12): what the printed book points to
         private string LinksPage(List<TypstPage> book)
         {
@@ -912,6 +1001,10 @@ internal static partial class Program
             if (webLinks.Count > 0)
             {
                 main.Append(LinkList(book));
+            }
+            if (keywords.Count > 0)
+            {
+                main.Append(KeywordIndex());
             }
             return main.ToString();
         }

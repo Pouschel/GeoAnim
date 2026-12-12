@@ -863,4 +863,19 @@ public sealed class MarkdownTests : IDisposable
         Assert.Contains("<strong id=\"kw-haus\">Haus</strong> steht.", page.Html);
         Assert.Empty(page.Errors);
     }
+    [Theory]
+    [InlineData("rechte Winkel", null, "rechte rechter rechten Winkel Winkels", "Winkel", "rechter")]
+    [InlineData("gleichseitige Dreieck", null, "gleichseitige gleichseitiges gleichseitiger Dreieck Dreiecke", "Dreieck", "gleichseitiges")]
+    [InlineData("parallele Gerade", null, "parallele paralleler parallelen Gerade Geraden", "Gerade", "parallele")]
+    [InlineData("Satz des Pythagoras", null, "", "Satz des Pythagoras", null)]
+    [InlineData("Winkel im Kreis", null, "", "Winkel im Kreis", null)]
+    [InlineData("Strahl", null, "", "Strahl", null)]
+    [InlineData("Satz des Pythagoras", "Pythagoras, Satz des", "", "Pythagoras", "Satz des")]
+    public void AKeywordStandsInTheIndexUnderItsNoun(string term, string? index, string words, string head, string? sub)
+    {
+        // the forms: every adjective with every noun form (as "rechte/r/n Winkel/s" makes them)
+        string[] all = words.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var forms = all.Where(w => !w.Any(char.IsUpper)).SelectMany(a => all.Where(w => w.Any(char.IsUpper)).Select(n => a + " " + n)).ToList();
+        Assert.Equal((head, sub), MarkdownPage.KeywordIndexEntry(term, index, forms));
+    }
 }

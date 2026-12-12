@@ -365,6 +365,7 @@ Die gerade Verbindung heißt **Strecke**{kw}. Ein **Haus**{kw=/es/e,Häuser/n} �
 | `**Haus**{kw=/es/e,Häuser/n}` | Haus, Hauses, Hause, Häuser, Häusern – nach dem Komma weitere Formen desselben Begriffs, ausgeschrieben (Umlaute, unregelmäßige Formen) |
 | `**Geraden**{kw=Gerade/n}` | Gerade, Geraden – ohne `/` am Anfang ausgeschrieben, wenn das fette Wort selbst gebeugt ist |
 | `**rechter Winkel**{kw=rechte/r/n Winkel/s}` | mehrere Wörter wie bei `keyword` in Skripten |
+| `**Satz des Pythagoras**{kw idx=Pythagoras, Satz des}` | der Eintrag im Stichwortverzeichnis des gedruckten Buchs: „Satz des“ unter „Pythagoras“ (ohne `idx` steht ein Begriff mit genau einem Substantiv, das nicht vorne steht, unter diesem: „rechter Winkel“ als „Winkel, rechter“) |
 
 - Werte mit Leerzeichen gehen ohne Anführungszeichen: `## Metrische Räume {kw=Metrik/en, metrische/r Raum}` (der Wert
   reicht bis zum nächsten Attribut oder zur schließenden Klammer).

@@ -210,6 +210,45 @@
   }
 }
 
+// the keyword index at the end of the book: the terms under their first letters, each with the page that explains it
+// (bold) and the pages that link to it (as links); terms of the same head ("Winkel, rechter") indented below it. "title":
+// the heading; "columns": how many columns. Without it: #let keyword-index(..args) = none in style.typ
+#let keyword-index(letters: (), title: [Stichwortverzeichnis], columns: 2) = {
+  chapter(none, title)
+  let pages(entry) = context {
+    let page-of(l) = counter(page).at(l).first()
+    let main = entry.main.map(l => (page-of(l), l))
+    let main-pages = main.map(m => m.first())
+    let seen = ()
+    let others = ()
+    for l in entry.others {
+      let p = page-of(l)
+      if p not in main-pages and p not in seen {
+        seen.push(p)
+        others.push((p, l))
+      }
+    }
+    let shown = main.map(m => link(m.last(), strong(str(m.first())))) + others.sorted(key: o => o.first()).map(o => link(o.last(), str(o.first())))
+    if shown.len() > 0 {
+      h(0.6em)
+      shown.join(", ")
+    }
+  }
+  set par(justify: false, first-line-indent: 0pt, hanging-indent: 2em, spacing: 0.4em)
+  set text(size: 0.9em, hyphenate: false)
+  std.columns(columns, gutter: 1.4em, {
+    for group in letters {
+      block(above: 1.2em, below: 0.6em, sticky: true, context text(weight: "bold", fill: color-of("accent"), group.letter))
+      for entry in group.entries {
+        par[#entry.term#pages(entry)]
+        for sub in entry.subs {
+          pad(left: 1em, par(hanging-indent: 1em)[#sub.term#pages(sub)])
+        }
+      }
+    }
+  })
+}
+
 // the number in front of a page's heading ("2.1")
 #let section-number(number) = {
   context text(fill: color-of("accent"), number)

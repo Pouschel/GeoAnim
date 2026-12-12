@@ -360,7 +360,7 @@ public sealed class TypstTests : IDisposable
         string second = File.ReadAllText(Path.Combine(output, "pages", "p02-Zweite.typ"));
         Assert.Contains("#link(<p1-ax>)[Axiom 1]", second);
         Assert.Contains("#link(<p1-abb-punkt>)[Abb. 1.1]", second);
-        Assert.Matches(@"#link\(<p1-kw-punkt>\)\[Punkt\]\.#footnote\[Eine Fußnote\.\]", second);
+        Assert.Matches(@"#link\(<p1-kw-punkt>\)\[Punkt\]#metadata\(none\)<kwm-1>\.#footnote\[Eine Fußnote\.\]", second);
         Assert.NotEmpty(Directory.GetFiles(Path.Combine(output, "figures"), "*.svg"));
 
         // the book's own look
@@ -392,6 +392,29 @@ public sealed class TypstTests : IDisposable
         Assert.Contains("(number: 2, label: <link-2>, text: [Hilbert], url: \"https://example.org/hilbert\"", main);
         string page = File.ReadAllText(Path.Combine(output, "links.html"));
         Assert.Contains("<li id=\"2\"><span class=\"n\">2</span><a href=\"https://example.org/hilbert\">Hilbert</a>", page);
+    }
+
+    [Fact]
+    public void TheKeywordsMakeAnIndexAtTheEnd()
+    {
+        Write("index.yaml", "title: Buch\n");
+        Write("10_Erste.geo.md", "---\nkeywords: Ebene/n\n---\n\n# Erste\n\nEin **rechter Winkel**{kw=rechte/r/n Winkel/s} und ein **Winkel**{kw=/s/n}. "
+            + "Der **Satz des Pythagoras**{kw idx=Pythagoras, Satz des}.\n");
+        Write("20_Zweite.geo.md", "# Zweite\n\nZwei Winkel, ein rechter Winkel in der Ebene.\n\n## Mehr\n\nNoch ein Winkel und ein Satz des Pythagoras.\n");
+        string output = Path.Combine(folder, "out");
+        Assert.Equal(0, Program.Typst([folder, "-o", output]));
+
+        // each link to a keyword with a label of its own: the index gives its page
+        string second = File.ReadAllText(Path.Combine(output, "pages", "p02-Zweite.typ"));
+        Assert.Contains("#link(<p1-kw-winkel>)[Winkel]#metadata(none)<kwm-1>", second);
+        Assert.Contains("#link(<p1-kw-rechte-winkel>)[rechter Winkel]#metadata(none)<kwm-2>", second);
+        Assert.Contains("#link(<p1>)[Ebene]#metadata(none)<kwm-3>", second);
+        string main = File.ReadAllText(Path.Combine(output, "book.typ"));
+        // by letters; "rechter Winkel" under "Winkel", "idx" as written; the page of the front matter's keyword
+        Assert.Contains("(letter: \"E\", entries: (\n    (term: [Ebene], main: (<p1>, ), others: (<kwm-3>, ), subs: ()),", main);
+        Assert.Contains("(letter: \"P\", entries: (\n    (term: [Pythagoras], main: (), others: (), subs: (\n      (term: [Satz des], main: (<p1-kw-satz-des-pythagoras>, ), others: (<kwm-5>, )),", main);
+        Assert.Contains("(term: [Winkel], main: (<p1-kw-winkel>, ), others: (<kwm-1>, <kwm-4>, ), subs: (\n      (term: [rechter], main: (<p1-kw-rechte-winkel>, ), others: (<kwm-2>, )),", main);
+        Assert.Contains("#let keyword-index(", File.ReadAllText(Path.Combine(output, "standard.typ")));
     }
 
     [Fact]
