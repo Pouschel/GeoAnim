@@ -212,8 +212,9 @@
 
 // the keyword index at the end of the book: the terms under their first letters, each with the page that explains it
 // (bold) and the pages that link to it (as links); terms of the same head ("Winkel, rechter") indented below it. "title":
-// the heading; "columns": how many columns. Without it: #let keyword-index(..args) = none in style.typ
-#let keyword-index(letters: (), title: [Stichwortverzeichnis], columns: 2) = {
+// the heading; "columns": how many columns; "most": at most so many pages that link to it (the first ones; "…" for the
+// rest; none: all). Without it: #let keyword-index(..args) = none in style.typ
+#let keyword-index(letters: (), title: [Stichwortverzeichnis], columns: 2, most: 10) = {
   chapter(none, title)
   let pages(entry) = context {
     let page-of(l) = counter(page).at(l).first()
@@ -228,7 +229,15 @@
         others.push((p, l))
       }
     }
-    let shown = main.map(m => link(m.last(), strong(str(m.first())))) + others.sorted(key: o => o.first()).map(o => link(o.last(), str(o.first())))
+    others = others.sorted(key: o => o.first())
+    let more = most != none and others.len() > most
+    if more {
+      others = others.slice(0, most)
+    }
+    let shown = main.map(m => link(m.last(), strong(str(m.first())))) + others.map(o => link(o.last(), str(o.first())))
+    if more {
+      shown.push([…])
+    }
     if shown.len() > 0 {
       h(0.6em)
       shown.join(", ")
