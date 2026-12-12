@@ -395,6 +395,18 @@ public sealed class TypstTests : IDisposable
     }
 
     [Fact]
+    public void TablesAreSetAsInBooksWithTheAlignmentOfTheirColumns()
+    {
+        Write("index.yaml", "title: Buch\n");
+        Write("10_Erste.geo.md", "# Erste\n\n| Ecke | Seite | Länge |\n| --- | :---: | ---: |\n| A | *BC* | 3 |\n| B |\n");
+        string output = Path.Combine(folder, "out");
+        Assert.Equal(0, Program.Typst([folder, "-o", output]));
+        Assert.Contains("#book-table(columns: 3, align: (left, center, right,), header: ([Ecke], [Seite], [Länge], ), [A], [#emph[BC]], [3], [B], [], [])",
+            File.ReadAllText(Path.Combine(output, "pages", "p01-Erste.typ")));
+        Assert.Contains("#let book-table(columns: 1, align: auto, header: (), colored: false, ..rows)", File.ReadAllText(Path.Combine(output, "standard.typ")));
+    }
+
+    [Fact]
     public void TheKeywordsMakeAnIndexAtTheEnd()
     {
         Write("index.yaml", "title: Buch\n");

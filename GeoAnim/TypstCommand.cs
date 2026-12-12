@@ -409,18 +409,30 @@ internal static partial class Program
         {
             var rows = table.QuerySelectorAll("tr").ToList();
             int columns = rows.Count == 0 ? 1 : rows.Max(r => r.Children.Count(c => c.LocalName is "td" or "th"));
-            var cells = new List<string>();
-            foreach (IElement row in rows)
-            {
-                bool header = row.ParentElement?.LocalName == "thead";
-                var line = row.Children.Where(c => c.LocalName is "td" or "th").Select(c => "[" + Inlines(c.ChildNodes, context).Trim() + "]").ToList();
-                cells.Add(header ? "table.header(" + string.Join(", ", line) + ")" : string.Join(", ", line));
-            }
+            string Cell(IElement c) => "[" + Inlines(c.ChildNodes, context).Trim() + "]";
             // the grades of a test: columns of the same width
-            string layout = table.ClassList.Contains("points-table")
-                ? $"columns: (auto,{string.Concat(Enumerable.Repeat(" 2.6em,", columns - 1))}), align: (left,{string.Concat(Enumerable.Repeat(" center,", columns - 1))}), stroke: 0.6pt, inset: 0.5em"
-                : $"columns: {columns}, stroke: 0.4pt, inset: 0.4em";
-            return $"#table({layout}, {string.Join(", ", cells.Where(c => c.Length > 0))})";
+            if (table.ClassList.Contains("points-table"))
+            {
+                var cells = rows.Select(row => string.Join(", ", row.Children.Where(c => c.LocalName is "td" or "th").Select(Cell))).Where(c => c.Length > 0);
+                return $"#table(columns: (auto,{string.Concat(Enumerable.Repeat(" 2.6em,", columns - 1))}), align: (left,{string.Concat(Enumerable.Repeat(" center,", columns - 1))}), stroke: 0.6pt, inset: 0.5em, {string.Join(", ", cells)})";
+            }
+            // a table of the text: its head, its rows and the alignment of its columns (from the Markdown: "text-align")
+            var head = rows.Where(r => r.ParentElement?.LocalName == "thead").SelectMany(r => r.Children.Where(c => c.LocalName is "td" or "th")).ToList();
+            var body = rows.Where(r => r.ParentElement?.LocalName != "thead").SelectMany(r =>
+            {
+                var line = r.Children.Where(c => c.LocalName is "td" or "th").ToList();
+                return line.Select(Cell).Concat(Enumerable.Repeat("[]", columns - line.Count));
+            }).ToList();
+            IElement? first = rows.FirstOrDefault();
+            var aligns = Enumerable.Range(0, columns).Select(i =>
+            {
+                string style = first?.Children.Where(c => c.LocalName is "td" or "th").ElementAtOrDefault(i)?.GetAttribute("style") ?? "";
+                Match align = Regex.Match(style, @"text-align:\s*(left|center|right)");
+                return align.Success ? align.Groups[1].Value : "left";
+            }).ToList();
+            return "#book-table(columns: " + columns.ToString(CultureInfo.InvariantCulture) + ", align: (" + string.Join(", ", aligns) + ",)"
+                + (head.Count > 0 ? ", header: (" + string.Concat(head.Select(h => Cell(h) + ", ")) + ")" : "")
+                + string.Concat(body.Select(c => ", " + c)) + ")";
         }
 
         // the inline parts one after another; after code ("#linebreak()", "#sub[1]") a "(" or "[" would continue it (as

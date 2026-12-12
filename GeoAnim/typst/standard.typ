@@ -380,6 +380,33 @@
 // a figure GeoAnim could not make (a faulty script): its address in a frame
 #let missing-figure(source) = box(stroke: 0.6pt + red, inset: 1em, text(fill: red, raw(source)))
 
+// ------------------------------------------------------------------ tables
+
+// a table of the text, set as in books: no vertical lines, a strong line above and below, a thin one under the head (bold);
+// "colored: true": the lines and the head in the accent colour, the head on a light ground and every other row light
+// grey ("#let book-table = book-table.with(colored: true)" in style.typ). "align": the columns' alignments (from the
+// Markdown: ":---:" center, "---:" right)
+#let book-table(columns: 1, align: auto, header: (), colored: false, ..rows) = context {
+  let accent = color-of("accent")
+  let line = if colored { accent } else { black }
+  let heads = header.len() > 0
+  std.align(center, block(above: 1em, below: 1em, table(
+    columns: columns,
+    align: align,
+    stroke: none,
+    inset: (x: 0.8em, y: 0.45em),
+    fill: if colored {
+      (x, y) => if heads and y == 0 { accent.lighten(85%) } else if calc.even(if heads { y } else { y + 1 }) { rgb("#f4f5f7") }
+    },
+    table.hline(stroke: 0.9pt + line),
+    ..if heads {
+      (table.header(..header.map(h => if colored { text(fill: accent, strong(h)) } else { strong(h) })), table.hline(stroke: 0.5pt + line))
+    },
+    ..rows.pos(),
+    table.hline(stroke: 0.9pt + line),
+  )))
+}
+
 // ------------------------------------------------------------------ tests and worksheets ("type: test" / "worksheet")
 
 // a sheet: A4, no running head, the page number at the bottom only with more than one page ("1 / 2"); several sheets
