@@ -100,6 +100,11 @@ tbody th {
   text-align: left;
 }
 
+/* "{keep}": not broken across pages when printed */
+table.keep {
+  break-inside: avoid;
+}
+
 /* formulas: SVG paths in the colour of the text */
 svg.formula {
   fill: currentColor;

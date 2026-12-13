@@ -9,7 +9,7 @@ namespace GeoAnim.Viewer;
 public sealed partial class MarkdownPage
 {
     /// <summary>
-    /// Tables whose first column is a head too ("{rowheads}" in the line before the table, or an empty cell top left):
+    /// "{keep}" before a table: never broken across pages (class "keep"). Tables whose first column is a head too ("{rowheads}" in the line before the table, or an empty cell top left):
     /// the first cell of each row a head cell ("th scope=row"), the table of class "rowheads". Markdig's renderer writes
     /// the table; its first cells are changed after that.
     /// </summary>
@@ -18,6 +18,10 @@ public sealed partial class MarkdownPage
         protected override void Write(HtmlRenderer renderer, Table table)
         {
             HtmlAttributes attributes = table.GetAttributes();
+            if (attributes.Properties?.RemoveAll(p => p.Key == "keep") > 0)
+            {
+                attributes.AddClass("keep");
+            }
             bool marked = attributes.Properties?.RemoveAll(p => p.Key == "rowheads") > 0;
             bool emptyCorner = table.Count > 0 && table[0] is TableRow { IsHeader: true } head && head.Count > 1
                 && head[0] is TableCell corner && !corner.Descendants<Markdig.Syntax.Inlines.LiteralInline>().Any(l => !l.Content.IsEmptyOrWhitespace());

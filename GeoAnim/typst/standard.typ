@@ -387,8 +387,10 @@
 // a table of the text, set as in books: no vertical lines, a strong line above and below, a thin one under the head (bold);
 // "colored: true": the lines and the head in the accent colour, the head on a light ground and every other row light
 // grey ("#let book-table = book-table.with(colored: true)" in style.typ). "align": the columns' alignments (from the
-// Markdown: ":---:" center, "---:" right); "side-heads": the first column a head too (bold, a thin line after it)
-#let book-table(columns: 1, align: auto, header: (), side-heads: false, colored: false, ..rows) = context {
+// Markdown: ":---:" center, "---:" right); "side-heads": the first column a head too (bold, a thin line after it);
+// "breakable": whether it may be broken across pages (auto: only with more than "keep-rows" rows; "{keep}" in the
+// Markdown: false)
+#let book-table(columns: 1, align: auto, header: (), side-heads: false, breakable: auto, keep-rows: 10, colored: false, ..rows) = context {
   let accent = color-of("accent")
   let line = if colored { accent } else { black }
   let heads = header.len() > 0
@@ -399,7 +401,8 @@
   set par(justify: false)
   let line-of(cell) = [#sym.wj#cell]
   let head-of(cell) = if colored { text(fill: accent, strong(cell)) } else { strong(cell) }
-  std.align(center, block(above: 1em, below: 1em, table(
+  let breakable = if breakable == auto { rows.pos().len() > keep-rows * columns } else { breakable }
+  std.align(center, block(above: 1em, below: 1em, breakable: breakable, table(
     columns: columns,
     align: align,
     stroke: none,

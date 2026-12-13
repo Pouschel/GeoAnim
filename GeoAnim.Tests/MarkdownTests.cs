@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+﻿using System.Text.RegularExpressions;
 using System.Text.Json;
 using GeoAnim.Cli;
 using GeoAnim.Script;
@@ -887,5 +887,8 @@ public sealed class MarkdownTests : IDisposable
         Assert.Matches(@"<td[^>]*>z</td>", html);
         Assert.DoesNotContain("rowheads=", html);
         Assert.Equal(2, Regex.Matches(html, "class=\"rowheads\"").Count);
+        // "{keep}": a class, also together with "rowheads"
+        Assert.Contains("<table class=\"keep rowheads\"", MarkdownPage.Parse("{rowheads keep}\n| a | b |\n| --- | --- |\n| x | 1 |\n").Html);
+        Assert.Contains("<table class=\"keep\"", MarkdownPage.Parse("{keep}\n| a | b |\n| --- | --- |\n| x | 1 |\n").Html);
     }
 }
