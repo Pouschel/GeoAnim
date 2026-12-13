@@ -432,6 +432,7 @@ internal static partial class Program
             }).ToList();
             return "#book-table(columns: " + columns.ToString(CultureInfo.InvariantCulture) + ", align: (" + string.Join(", ", aligns) + ",)"
                 + (head.Count > 0 ? ", header: (" + string.Concat(head.Select(h => Cell(h) + ", ")) + ")" : "")
+                + (table.ClassList.Contains("rowheads") ? ", side-heads: true" : "")
                 + string.Concat(body.Select(c => ", " + c)) + ")";
         }
 

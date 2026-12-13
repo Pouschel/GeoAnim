@@ -51,7 +51,7 @@ der Kopf eigene Schlüssel: siehe [Tests und Arbeitsblätter](#tests-und-arbeits
 | Element | Schreibweise | Hinweise |
 |---|---|---|
 | Text | CommonMark | Überschriften, Hervorhebung, Listen, Zitate, Code, Links |
-| Tabellen | `\| a \| b \|` mit Trennzeile `\|---\|---\|` | |
+| Tabellen | `\| a \| b \|` mit Trennzeile `\|---\|---\|` | Ausrichtung je Spalte mit `:---:` (mittig) und `---:` (rechts). Die erste Spalte wird ebenfalls Kopf, wenn die Zelle oben links leer ist oder in der Zeile über der Tabelle `{rowheads}` steht |
 | Fußnoten | `Text[^1]` · `[^1]: Anmerkung` | |
 | Attribute | `{#marke .klasse}` hinter einem Element | |
 | Formel im Text | `$bar(AB)$` | AsciiMath wie in Skripten; kein Leerzeichen direkt nach dem ersten und vor dem letzten `$`. Eine lange Formel darf vor ihren Relationszeichen (`=` `<` `<=` `>=` `!=` `~~` `=>` `:=` …, nicht in Klammern) umbrechen – sie bleibt eine Formel, nichts von Hand zerlegen; kurze Formeln (bis 10 em breit, so wie sie erscheinen: `sigma` ist ein Buchstabe) bleiben ganz. Satzzeichen direkt an der Formel (`(` davor, `,` `.` `)` `-` … danach) bleiben mit ihr auf der Zeile |

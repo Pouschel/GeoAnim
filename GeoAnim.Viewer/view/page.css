@@ -95,6 +95,11 @@ th {
   background: #f3f4f6;
 }
 
+/* the first column of a table as a head ("{rowheads}", or an empty cell top left) */
+tbody th {
+  text-align: left;
+}
+
 /* formulas: SVG paths in the colour of the text */
 svg.formula {
   fill: currentColor;

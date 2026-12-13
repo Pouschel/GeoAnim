@@ -369,6 +369,10 @@ public sealed partial class MarkdownPage
         renderer.ObjectRenderers.Replace<HtmlMathInlineRenderer>(new FormulaInlineRenderer(errors, locate));
         renderer.ObjectRenderers.Replace<HtmlMathBlockRenderer>(new FormulaBlockRenderer(errors, locate));
         renderer.ObjectRenderers.Insert(0, new GeoFigureRenderer());
+        if (renderer.ObjectRenderers.FindExact<Markdig.Extensions.Tables.HtmlTableRenderer>() is { } tables)
+        {
+            renderer.ObjectRenderers.Replace<Markdig.Extensions.Tables.HtmlTableRenderer>(new TableRenderer(tables));
+        }
         if (renderer.ObjectRenderers.FindExact<Markdig.Renderers.Html.CodeBlockRenderer>() is { } codeBlocks)
         {
             renderer.ObjectRenderers.Replace<Markdig.Renderers.Html.CodeBlockRenderer>(new CodeHighlighting.Renderer(codeBlocks));

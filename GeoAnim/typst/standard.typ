@@ -387,29 +387,32 @@
 // a table of the text, set as in books: no vertical lines, a strong line above and below, a thin one under the head (bold);
 // "colored: true": the lines and the head in the accent colour, the head on a light ground and every other row light
 // grey ("#let book-table = book-table.with(colored: true)" in style.typ). "align": the columns' alignments (from the
-// Markdown: ":---:" center, "---:" right)
-#let book-table(columns: 1, align: auto, header: (), colored: false, ..rows) = context {
+// Markdown: ":---:" center, "---:" right); "side-heads": the first column a head too (bold, a thin line after it)
+#let book-table(columns: 1, align: auto, header: (), side-heads: false, colored: false, ..rows) = context {
   let accent = color-of("accent")
   let line = if colored { accent } else { black }
   let heads = header.len() > 0
   // every line of a cell as high as the tallest formula usually is: so the baselines of a row lie on one line (a
-  // formula with a bar over it would push its line down); the zero-width space: a cell with only a formula is a line
+  // formula with a bar over it would push its line down); the word joiner (no break after it): a cell with only a formula is a line
   // of text too (else only the formula's height counts)
-  set text(top-edge: 1em, bottom-edge: -0.3em)
-  let line-of(cell) = [#sym.zws#cell]
+  set text(size: 0.9em, top-edge: 1em, bottom-edge: -0.3em, hyphenate: false)
+  set par(justify: false)
+  let line-of(cell) = [#sym.wj#cell]
+  let head-of(cell) = if colored { text(fill: accent, strong(cell)) } else { strong(cell) }
   std.align(center, block(above: 1em, below: 1em, table(
     columns: columns,
     align: align,
     stroke: none,
-    inset: (x: 0.8em, y: 0.3em),
+    inset: (x: 0.6em, y: 0.3em),
     fill: if colored {
-      (x, y) => if heads and y == 0 { accent.lighten(85%) } else if calc.even(if heads { y } else { y + 1 }) { rgb("#f4f5f7") }
+      (x, y) => if (heads and y == 0) or (side-heads and x == 0) { accent.lighten(85%) } else if calc.even(if heads { y } else { y + 1 }) { rgb("#f4f5f7") }
     },
     table.hline(stroke: 0.9pt + line),
     ..if heads {
-      (table.header(..header.map(h => line-of(if colored { text(fill: accent, strong(h)) } else { strong(h) }))), table.hline(stroke: 0.5pt + line))
+      (table.header(..header.map(h => line-of(head-of(h)))), table.hline(stroke: 0.5pt + line))
     },
-    ..rows.pos().map(line-of),
+    ..if side-heads { (table.vline(x: 1, stroke: 0.5pt + line),) },
+    ..rows.pos().enumerate().map(((i, cell)) => line-of(if side-heads and calc.rem(i, columns) == 0 { head-of(cell) } else { cell })),
     table.hline(stroke: 0.9pt + line),
   )))
 }

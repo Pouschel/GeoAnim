@@ -878,4 +878,14 @@ public sealed class MarkdownTests : IDisposable
         var forms = all.Where(w => !w.Any(char.IsUpper)).SelectMany(a => all.Where(w => w.Any(char.IsUpper)).Select(n => a + " " + n)).ToList();
         Assert.Equal((head, sub), MarkdownPage.KeywordIndexEntry(term, index, forms));
     }
+    [Fact]
+    public void TheFirstColumnOfATableIsAHeadWhenMarkedOrWithAnEmptyCorner()
+    {
+        string html = MarkdownPage.Parse("{rowheads}\n| Art | b |\n| --- | :---: |\n| x | 1 |\n\n|  | b |\n| --- | --- |\n| y | 2 |\n\n| a | b |\n| --- | --- |\n| z | 3 |\n").Html;
+        Assert.Matches(@"<table class=""rowheads""[^>]*>.*<th scope=""row""[^>]*>x</th>\s*<td style=""text-align: center;""[^>]*>1</td>", html.Replace("\n", " "));
+        Assert.Matches(@"<th scope=""row""[^>]*>y</th>", html);
+        Assert.Matches(@"<td[^>]*>z</td>", html);
+        Assert.DoesNotContain("rowheads=", html);
+        Assert.Equal(2, Regex.Matches(html, "class=\"rowheads\"").Count);
+    }
 }

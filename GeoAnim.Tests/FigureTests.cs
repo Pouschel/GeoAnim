@@ -398,12 +398,15 @@ public sealed class TypstTests : IDisposable
     public void TablesAreSetAsInBooksWithTheAlignmentOfTheirColumns()
     {
         Write("index.yaml", "title: Buch\n");
-        Write("10_Erste.geo.md", "# Erste\n\n| Ecke | Seite | Länge |\n| --- | :---: | ---: |\n| A | *BC* | 3 |\n| B |\n");
+        Write("10_Erste.geo.md", "# Erste\n\n| Ecke | Seite | Länge |\n| --- | :---: | ---: |\n| A | *BC* | 3 |\n| B |\n\n"
+            + "{rowheads}\n| Art | x |\n| --- | --- |\n| a | 1 |\n");
         string output = Path.Combine(folder, "out");
         Assert.Equal(0, Program.Typst([folder, "-o", output]));
-        Assert.Contains("#book-table(columns: 3, align: (left, center, right,), header: ([Ecke], [Seite], [Länge], ), [A], [#emph[BC]], [3], [B], [], [])",
-            File.ReadAllText(Path.Combine(output, "pages", "p01-Erste.typ")));
-        Assert.Contains("#let book-table(columns: 1, align: auto, header: (), colored: false, ..rows)", File.ReadAllText(Path.Combine(output, "standard.typ")));
+        string page = File.ReadAllText(Path.Combine(output, "pages", "p01-Erste.typ"));
+        Assert.Contains("#book-table(columns: 3, align: (left, center, right,), header: ([Ecke], [Seite], [Länge], ), [A], [#emph[BC]], [3], [B], [], [])", page);
+        // the first column a head too
+        Assert.Contains("#book-table(columns: 2, align: (left, left,), header: ([Art], [x], ), side-heads: true, [a], [1])", page);
+        Assert.Contains("#let book-table(columns: 1, align: auto, header: (), side-heads: false, colored: false, ..rows)", File.ReadAllText(Path.Combine(output, "standard.typ")));
     }
 
     [Fact]
