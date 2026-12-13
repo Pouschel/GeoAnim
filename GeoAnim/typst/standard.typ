@@ -371,10 +371,12 @@
   }
 })
 
-// a still in a row of stills: its step's description below, as wide as the picture
+// a still in a row of stills: its step's description below, as wide as the picture, centered and without hyphens
+// (justified, so narrow a column gets wide gaps)
 #let geo-still(picture, caption: none) = context {
   let width = measure(picture).width
-  stack(dir: ttb, spacing: 0.5em, picture, block(width: width, align(center, text(size: 0.8em, hyphenate: true, caption))))
+  set par(justify: false)
+  stack(dir: ttb, spacing: 0.5em, picture, block(width: width, align(center, text(size: 0.8em, hyphenate: false, caption))))
 }
 
 // a figure GeoAnim could not make (a faulty script): its address in a frame
