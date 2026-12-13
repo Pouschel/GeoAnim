@@ -390,19 +390,24 @@
   let accent = color-of("accent")
   let line = if colored { accent } else { black }
   let heads = header.len() > 0
+  // every line of a cell as high as the tallest formula usually is: so the baselines of a row lie on one line (a
+  // formula with a bar over it would push its line down); the zero-width space: a cell with only a formula is a line
+  // of text too (else only the formula's height counts)
+  set text(top-edge: 1em, bottom-edge: -0.3em)
+  let line-of(cell) = [#sym.zws#cell]
   std.align(center, block(above: 1em, below: 1em, table(
     columns: columns,
     align: align,
     stroke: none,
-    inset: (x: 0.8em, y: 0.45em),
+    inset: (x: 0.8em, y: 0.3em),
     fill: if colored {
       (x, y) => if heads and y == 0 { accent.lighten(85%) } else if calc.even(if heads { y } else { y + 1 }) { rgb("#f4f5f7") }
     },
     table.hline(stroke: 0.9pt + line),
     ..if heads {
-      (table.header(..header.map(h => if colored { text(fill: accent, strong(h)) } else { strong(h) })), table.hline(stroke: 0.5pt + line))
+      (table.header(..header.map(h => line-of(if colored { text(fill: accent, strong(h)) } else { strong(h) }))), table.hline(stroke: 0.5pt + line))
     },
-    ..rows.pos(),
+    ..rows.pos().map(line-of),
     table.hline(stroke: 0.9pt + line),
   )))
 }
